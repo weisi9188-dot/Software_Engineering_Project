@@ -15,7 +15,7 @@ title ChangeScope 全量系统用例图（22个业务用例）
 actor "开发人员" as DEV
 actor "代码审查员" as REV
 actor "质量管理员" as QA
-actor "GitHub服务" as GITHUB
+actor "GitHub 服务\n（外部系统 / 次参与者）" as GITHUB
 rectangle "ChangeScope 系统边界" {
 package "身份与仓库数据" {
   usecase "UC01\nGitHub 第三方登录" as UC01
@@ -80,9 +80,14 @@ QA -- UC20
 QA -- UC21
 QA -- UC22
 GITHUB -- UC01
+GITHUB -- UC02
 GITHUB -- UC03
+GITHUB -- UC04
 GITHUB -- UC05
+GITHUB -- UC06
+GITHUB -- UC10
 
+' 次参与者：GitHub 服务为外部系统，提供 OAuth 与 REST API 元数据；不参与本系统的业务决策。
 ' 权限判断必须在服务端执行；这里只呈现业务目标用例。
 ' NFR01-03是质量验证场景，另见SRS，不作为UML业务用例。
 @enduml

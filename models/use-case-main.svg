@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="1268" viewBox="0 0 1500 1268">
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="1450" viewBox="0 0 1500 1450">
 <rect width="100%" height="100%" fill="#FCFBF6"/>
 <rect x="45" y="40" width="10" height="54" rx="5" fill="#D58452"/>
 <text x="77" y="81" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="39" font-weight="700" fill="#244A59">ChangeScope｜核心业务用例图</text>
@@ -67,7 +67,18 @@
 <g><ellipse cx="1100" cy="1036" rx="192" ry="38" fill="#F5FAF8" stroke="#437B82" stroke-width="2"/>
 <text x="1100" y="1042" text-anchor="middle" font-size="17" fill="#264C59">UC21  查看风险反馈统计</text></g>
 </g>
-<line x1="80" y1="1183" x2="1430" y2="1183" stroke="#D5E2DF" stroke-width="1.4"/>
-<text x="82" y="1217" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="17" fill="#6C7D7B">说明：椭圆表示业务用例，左侧人物表示参与者；非功能质量验证单列SRS第6节。</text>
-<text x="1428" y="1217" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="15" fill="#6C7D7B" text-anchor="end">SRS CANDIDATE · CLASS 03</text>
+<g>
+<rect x="80" y="1160" width="1350" height="150" rx="16" fill="#FBF7F2" stroke="#C9B39A" stroke-width="1.4" stroke-dasharray="8 6"/>
+<g stroke="#8C6B4F" stroke-width="3" stroke-linecap="round" fill="none">
+<circle cx="130" cy="1204" r="13" fill="#FBF7F2"/>
+<path d="M130 1217 V1256 M106 1233 L154 1233 M130 1256 L112 1284 M130 1256 L148 1284"/>
+</g>
+<text x="130" y="1306" text-anchor="middle" font-size="17" font-weight="600" fill="#6B4F39">GitHub 服务</text>
+<text x="200" y="1202" font-size="18" font-weight="600" fill="#6B4F39">外部系统（次参与者）</text>
+<text x="200" y="1234" font-size="15" fill="#6C5A4B">通过 OAuth 与 REST API 参与：UC01 登录、UC02 选择仓库、UC03 初始化历史、UC05 PR 列表、UC06 风险分析、UC10 历史证据。</text>
+<text x="200" y="1264" font-size="15" fill="#6C5A4B">ChangeScope 只读取授权范围内的元数据，不代替 GitHub 的评论、审批、合并与 CI。</text>
+</g>
+<line x1="80" y1="1370" x2="1430" y2="1370" stroke="#D5E2DF" stroke-width="1.4"/>
+<text x="82" y="1404" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="17" fill="#6C7D7B">说明：椭圆表示业务用例，左侧人物表示主要参与者，下方虚线框为外部系统次参与者；非功能质量验证单列SRS第6节。</text>
+<text x="1428" y="1404" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="15" fill="#6C7D7B" text-anchor="end">SRS CANDIDATE · CLASS 03</text>
 </svg>

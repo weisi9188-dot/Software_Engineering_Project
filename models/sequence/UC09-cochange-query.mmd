@@ -1,0 +1,22 @@
+%% 顺序图 UC09：查询历史关联文件
+%% 对应需求：FR-09、FR-10 / UC09、UC10 / US09、US10
+sequenceDiagram
+    actor Reviewer as 代码审查员
+    participant UI as 前端
+    participant API as 后端 API
+    participant Index as 共变更索引
+    participant DB as 数据库
+
+    Reviewer->>UI: 打开某 PR 的“关联文件”
+    UI->>API: GET /prs/{id}/related-files
+    API->>DB: 读取 PR 修改文件与索引快照时间
+    DB-->>API: 文件集合 / snapshotTime
+    loop 每个修改文件 A
+        API->>Index: 查询 CoChange(A, B)
+        Index-->>API: N(A,B) / N(A)
+    end
+    API->>API: 过滤阈值与本次已修改文件，按强度排序
+    API-->>UI: 关联文件 / 强度 / 支持次数
+    Reviewer->>UI: 查看某条关联的历史证据
+    UI->>API: GET /relations/{id}/evidence
+    API-->>UI: 历史提交 SHA 与时间列表

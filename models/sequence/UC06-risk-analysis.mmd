@@ -1,0 +1,28 @@
+%% 顺序图 UC06：发起 PR 风险分析
+%% 对应需求：FR-06 / UC06 / US06
+sequenceDiagram
+    actor Dev as 开发人员
+    participant UI as 前端
+    participant API as 后端 API
+    participant Auth as 权限校验
+    participant GH as GitHub API
+    participant Engine as 分析引擎
+    participant DB as 数据库
+
+    Dev->>UI: 选择 PR 并点击“发起分析”
+    UI->>API: POST /prs/{id}/analysis
+    API->>Auth: 校验项目分析权限
+    alt 无权限
+        Auth-->>API: 403
+        API-->>UI: 拒绝并提示
+    else 有权限
+        API->>GH: 获取 head SHA 与变更文件
+        GH-->>API: PR 元数据
+        API->>DB: 读取历史快照与有效规则版本
+        DB-->>API: snapshotId / ruleVersionId
+        API->>Engine: 计算风险分数与因素贡献
+        Engine-->>API: score / factors
+        API->>DB: 保存 AnalysisJob 与 RiskAssessment
+        API-->>UI: 返回报告（绑定 SHA / 快照 / 规则版本）
+    end
+    Note over Dev,DB: PR 更新后，旧报告标记为已过期
