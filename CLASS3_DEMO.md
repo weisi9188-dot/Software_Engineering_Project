@@ -91,7 +91,7 @@ GitHub Pull Request 可以展示直接修改的文件，但代码审查员还可
 
 `US09 用户故事` → `FR-09 功能需求` → `UC09 用例及活动图` → `TC-UC09-01 计划测试`
 
-[查看完整需求追溯矩阵](docs/requirements/requirements-traceability.md) · [查看用户故事索引](docs/requirements/user-stories-index.md)
+[查看完整追溯矩阵](docs/requirements/requirements-traceability.md) · [查看用户故事索引](docs/requirements/user-stories-index.md) · [查看分析建模草稿](docs/analysis-modeling.md)
 
 **追溯状态：** 模型编号与计划测试建立了初始对应关系。真实访谈证据链接和实际测试执行记录尚需补充。
 
@@ -101,6 +101,7 @@ GitHub Pull Request 可以展示直接修改的文件，但代码审查员还可
 |---|---|
 | 系统用例图 | 候选版完成，待组员核对 |
 | 3个详细用例和活动图 | 候选版完成，待评审 |
+| 分析建模（类图/状态图/顺序图） | 初稿完成，见 [`docs/analysis-modeling.md`](docs/analysis-modeling.md)，待评审 |
 | 非功能需求及验证场景 | 候选标准已编写，待确认与实测 |
 | SRS v1.0 | 当前为候选稿，未提供批准证据 |
 | 需求追溯矩阵 | 已编写初始映射，真实调研证据待补 |

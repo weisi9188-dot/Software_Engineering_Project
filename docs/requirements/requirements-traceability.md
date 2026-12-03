@@ -49,10 +49,25 @@ TC-UC09-01 计划测试：N(A)=25, N(A,B)=18 → 关联值0.72
 
 **注意：** 上述25/18数值是人工构造的验收样本，不是用户调研数据或系统真实效果。
 
+## 分析模型追溯（初稿）
+
+以下模型在 [analysis-modeling.md](../analysis-modeling.md) 中给出初稿，用于把需求推进到设计阶段：
+
+| 分析模型 | 覆盖需求 | 覆盖用例 | 状态 |
+|---|---|---|---|
+| 类图 `models/class/class-diagram.mmd`（C01—C18） | FR-01—FR-22 | UC01—UC22 | 初稿，待评审 |
+| 状态图 `models/state/analysis-job.mmd` | FR-06、FR-09、FR-14 | UC06、UC09、UC14 | 初稿，待评审 |
+| 状态图 `models/state/risk-assessment.mmd` | FR-06、FR-11、FR-20 | UC06、UC11、UC20 | 初稿，待评审 |
+| 顺序图 `models/sequence/UC06-risk-analysis.mmd` | FR-06 | UC06 | 初稿，待评审 |
+| 顺序图 `models/sequence/UC09-cochange-query.mmd` | FR-09、FR-10 | UC09、UC10 | 初稿，待评审 |
+| 顺序图 `models/sequence/UC19-rule-config.mmd` | FR-19、FR-20 | UC19、UC20 | 初稿，待评审 |
+
+其余用例的交互模型和测试执行记录仍为待补充。
+
 ## 变更维护规则
 
 - 需求首次编号后尽量保持稳定。取消的需求保留编号并标记 `Removed`，不循环使用。
-- 新增或变更需求应开变更Issue，说明受影响的故事、用例、模型、测试及评审人。
+- 新增或变更需求应开变更Issue（`[Change]` 模板），说明受影响的故事、用例、模型、测试及评审人，合并后登记到 [change-log.md](change-log.md)。
 - 收集真实用户反馈后把证据列改为真实仓库相对路径，引用具体访谈条目；避免写“很多人说”。
 - 将测试编号与将来实际Pytest/端到端脚本对应，再报告测试通过情况。
 - 正式版应由四人共同核对，PR Review后发布Release `v1.0`，不在当前候选稿上伪填评审结论。
