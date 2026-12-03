@@ -16,6 +16,7 @@
 | 2026-11-26 | 首次整理完整需求、用例与验收指标，形成 SRS 0.9 候选稿 | `SRS_v1.0_候选稿.md`、`user-stories-index.md`、`requirements-traceability.md` | 否（候选稿） |
 | 2026-12-03 | 统一权限矩阵与 FR-07/FR-08 的参与者口径；补充分析建模引用；建立需求变更通道与变更记录 | `SRS_v1.0_候选稿.md`、`README.md`、`analysis-modeling.md`、本文件 | 否（仍为候选稿） |
 | 2026-12-03 | 按第 1 轮评审意见（D）修订：NFR-01/02 可测性、隐私与 OAuth 治理、AI 使用声明、用例粒度说明；补增量 DoD 与关键类 CRC | `SRS_v1.0_候选稿.md`、`ChangeScope_Design.md`、`analysis-modeling.md`、`SRS_review_record.md` | 否（仍为候选稿，编号与范围未变） |
+| 2026-12-03 | 按 B/A 评审意见统一 FR-14/15 角色表述、补 FR-06/11 的 base SHA 规则，并同步 Issue #14/#15/#23 | `SRS_v1.0_候选稿.md`、`issue-drafts/US14.md`、`US15.md`、`US23.md`、`SRS_review_record.md` | 否（澄清与一致性修订，编号未变） |
 
 ## 3. 与 Release 的关系
 
