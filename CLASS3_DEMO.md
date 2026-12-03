@@ -108,4 +108,4 @@ GitHub Pull Request 可以展示直接修改的文件，但代码审查员还可
 | 用户故事 GitHub Issue | 已创建 #1—#25（22 功能 + 3 非功能） |
 | GitHub Release v1.0 | 以 [GitHub Releases](https://github.com/weisi9188-dot/Software_Engineering_Project/releases) 状态为准 |
 
-本次交付通过同伴 Review 后合并。后续调研及需求调整通过 Issue、评审和变更记录追溯。
+组长授权本次合并发布。GitHub 同伴 Review 和真实调研证据仍待补充，见 [评审记录](docs/requirements/SRS_review_record.md)。

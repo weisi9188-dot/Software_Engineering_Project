@@ -1,6 +1,6 @@
 # ChangeScope 软件需求规格说明书（SRS v1.0）
 
-> **文档状态：组内评审通过，待 GitHub 同伴评审、合并和发布。**
+> **文档状态：组内评审通过，组长已授权按本次记录交付。** GitHub 同伴 Review 仍为课程待补项，见 [评审记录](SRS_review_record.md)。
 > 真实调研证据延期补充，状态见 [追溯矩阵](requirements-traceability.md) 和 [CR-001](https://github.com/weisi9188-dot/Software_Engineering_Project/issues/27)。
 > 项目仓库：https://github.com/weisi9188-dot/Software_Engineering_Project
 > 文档编号：CS-SRS-001
@@ -18,9 +18,9 @@
 | 0.9.1-candidate | 2026-12-03 | 统一权限矩阵与 FR-07/FR-08 参与者口径；补充分析建模引用；建立需求变更通道 | 待调研与评审 |
 | 0.9.2-candidate | 2026-12-03 | 按第 1 轮评审意见修订：NFR-01/02 可测性、隐私与 OAuth 治理、AI 使用声明、用例粒度说明 | 待评审 |
 | 0.9.3-candidate | 2026-12-03 | 按 B/A 评审意见统一 FR-14/15 角色表述、补 FR-06/11 的 base SHA 规则，并同步 Issue #14/#15/#23 | 待评审 |
-| 1.0 | 2026-12-03 | 记录小组评审结论与调研补证安排，整理第 3 课交付材料 | 组内已评审，待 PR 评审合并及发布 |
+| 1.0 | 2026-12-03 | 记录小组评审结论、调研延期和组长发布授权 | 组内已评审，发布状态见 GitHub |
 
-需求基线以经过同伴 Review 的合并提交及其 GitHub Release `v1.0` 为准。补充真实访谈后，各故事的证据链接随正常需求变更流程更新。
+本次交付版本以 [PR #28](https://github.com/weisi9188-dot/Software_Engineering_Project/pull/28) 的合并提交和 GitHub Release `v1.0` 为准。组长授权先发布，课程所需的同伴 Review 记录仍待补。补充真实访谈后，各故事的证据链接随需求变更流程更新。
 
 ## 1. 引言
 

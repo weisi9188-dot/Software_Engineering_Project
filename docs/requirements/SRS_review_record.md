@@ -1,6 +1,6 @@
 # ChangeScope SRS v1.0 需求评审记录
 
-> **当前结论：小组确认四人需求评审已通过，修订稿待 GitHub 同伴 Review。**
+> **当前结论：小组确认四人需求评审已通过，组长授权合并及发布。** GitHub 同伴 Review 仍是课程待补项。
 > 交付文档为 [SRS v1.0](SRS_v1.0.md)。真实调研补证延期，见 REV-01 和 [CR-001](https://github.com/weisi9188-dot/Software_Engineering_Project/issues/27)。
 
 ## 1. 评审基本信息
@@ -61,7 +61,7 @@
 | REV-02 | P1 | 测试编号已有初步映射，执行记录待补 | 现阶段可追溯到计划验收 | 交付时核对计划编号，开发阶段回填实际执行证据 | D | 测试编号已核对，执行记录随开发补充 |
 | REV-03 | P1 | 共变更阈值、风险等级阈值未定 | 评分结果无法解释 | 用公开样本做基线实验后写入 SRS 附录 | B | 设计前 |
 | REV-04 | P2 | 用例图 UC04/UC06 与 GitHub 外部系统连线需复核 | 参与者边界可能不完整 | 对照 puml 逐条核对并更新 SVG | C | 评审后一周 |
-| REV-05 | P1 | **A 提出：** 变更通道仅 PR #26 一次合并且无同伴 Review（0 CR） | “变更一律 Issue+PR”缺少评审证据 | 对修订稿走一次带 Review 结论的 PR，并登记 CR-001 | D | 发布前 |
+| REV-05 | P1 | CR-001 已关联 PR #28，组长授权发布时尚无同伴 Review | 课程 PR 评审证据待补 | 请同伴评审修订内容并归档实际 Review 记录 | D | 待补，按实际评审日期记录 |
 | REV-06 | P1 | SRS 版本仍为 0.9.x-candidate | 不能直接发布 v1.0 | 评审通过后更新文档控制表并改为 1.0 | A | 发布前 |
 | REV-07 | P2 | 分析模型仅覆盖 3 个用例 | 后续详细设计依据不足 | 下次课补 UC07/UC14 等关键交互 | B / C | 下次课 |
 | REV-08 | P1 | **D 提出：** NFR-01/02 缺仓库规模、并发与首采时限，不可测 | 性能与安全验收无法执行 | 已改为两段性能指标 + 3×12 越权测试，见 SRS 0.9.2 | B | 已完成 |
@@ -120,7 +120,7 @@
 
 **小组后续确认（2026-12-03）。** 四人需求评审通过，同意推进 SRS 1.0 交付。REV-01 延期，相关故事和需求继续标为证据待补。原始个人意见保留在下表，C 的个人原件待归档。
 
-本次交付经 GitHub 同伴 Review 合并后，从合并提交创建 `v1.0` Release。此前的 PR #26 已合并，公开记录中的同伴 Review 数量为 0。
+**组长发布决定（2026-12-03）。** 组长明确授权使用现有权限合并 [PR #28](https://github.com/weisi9188-dot/Software_Engineering_Project/pull/28) 并从合并提交发布 `v1.0`。作出决定时，PR #28 已请求 D 评审，GitHub 上尚无同伴批准。REV-05 保留为课程待补项。此记录与四人组内需求评审结论分别保存。
 
 | 角色 | 姓名 / GitHub | 意见 | 签字 | 日期 |
 |---|---|---|---|---|
@@ -136,5 +136,6 @@
 - [x] 核对追溯矩阵的需求、用例及计划测试编号
 - [x] 提交 [CR-001](https://github.com/weisi9188-dot/Software_Engineering_Project/issues/27) 并将 SRS 文件升为 1.0
 - [ ] 由 C 归档个人意见原件、签字及日期
-- [ ] 在 GitHub 由同伴评审并合并交付 PR
-- [ ] 按 [v1.0 发布说明](../release/v1.0-release-notes.md) 创建 Release
+- [x] 记录组长合并发布授权及 GitHub 同伴评审缺项
+- [ ] 补存 GitHub 同伴 Review 记录（REV-05）
+- 交付状态见 [PR #28](https://github.com/weisi9188-dot/Software_Engineering_Project/pull/28) 和 [GitHub Releases](https://github.com/weisi9188-dot/Software_Engineering_Project/releases)。

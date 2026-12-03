@@ -7,7 +7,7 @@
 
 | 变更编号 | 日期 | 类型 | 变更内容 | 影响范围 | 关联 Issue / PR | 评审人 | 目标版本 |
 |---|---|---|---|---|---|---|---|
-| CR-001 | 2026-12-03 | 文档修订 | 将需求规约整理为 1.0，记录组内评审结论和 REV-01 延期 | SRS、评审记录、追溯矩阵、发布说明 | [Issue #27](https://github.com/weisi9188-dot/Software_Engineering_Project/issues/27) 及关联交付 PR | 见 GitHub PR Review | 1.0 |
+| CR-001 | 2026-12-03 | 文档修订 | 整理 SRS 1.0，记录组内评审、调研延期和组长发布授权 | SRS、评审记录、追溯矩阵、发布说明 | [Issue #27](https://github.com/weisi9188-dot/Software_Engineering_Project/issues/27) · [PR #28](https://github.com/weisi9188-dot/Software_Engineering_Project/pull/28) | 组内已评审，GitHub 同伴 Review 待补 | 1.0 |
 
 CR-001 随关联交付 PR 合并生效。
 
