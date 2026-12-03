@@ -13,8 +13,8 @@ ChangeScope 面向多人 GitHub 协作场景：分析仓库历史提交与 Pull 
 | 产物 | 位置 | 状态 |
 |---|---|---|
 | 立项与技术方案 | [ChangeScope_Design.md](ChangeScope_Design.md) | 完成，随需求演进同步 |
-| 需求调研材料 | [docs/requirements/research/](docs/requirements/research/) | 初稿；真实访谈证据仍待补充 |
-| SRS 候选稿 | [docs/requirements/SRS_v1.0_候选稿.md](docs/requirements/SRS_v1.0_候选稿.md) | **0.9 候选稿，未评审、未发布** |
+| 需求调研材料 | [docs/requirements/research/](docs/requirements/research/) | 真实访谈证据延期补充（REV-01） |
+| SRS 1.0 | [需求规格](docs/requirements/SRS_v1.0.md) · [评审记录](docs/requirements/SRS_review_record.md) | 组内评审结论已记录，正式交付见 [GitHub Releases](https://github.com/weisi9188-dot/Software_Engineering_Project/releases) |
 | 用例模型 | [models/](models/) | 22 个功能用例 + 3 份详细用例 |
 | 用户故事 | [docs/requirements/issue-drafts/](docs/requirements/issue-drafts/) | 25 条草稿（22 功能 + 3 非功能） |
 | 需求追溯矩阵 | [docs/requirements/requirements-traceability.md](docs/requirements/requirements-traceability.md) | 初版 |
@@ -26,7 +26,7 @@ ChangeScope 面向多人 GitHub 协作场景：分析仓库历史提交与 Pull 
 
 ## 文档索引
 
-- 需求规格：[SRS 候选稿](docs/requirements/SRS_v1.0_候选稿.md)
+- 需求规格：[SRS 1.0](docs/requirements/SRS_v1.0.md) · [发布说明](docs/release/v1.0-release-notes.md)
 - 用例与场景：[三个详细用例及活动图](docs/requirements/detailed-use-cases.md)、[用例图源](models/use-case-all.puml)
 - 用户故事索引：[user-stories-index.md](docs/requirements/user-stories-index.md)
 - 需求追溯：[requirements-traceability.md](docs/requirements/requirements-traceability.md)

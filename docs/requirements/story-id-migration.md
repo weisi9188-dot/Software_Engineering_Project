@@ -90,7 +90,7 @@
 
 ## 五、影响与不变项
 
-- `SRS_v1.0_候选稿.md` 中保留 `FR-01`—`FR-22` 与 `NFR-01`—`NFR-03` 的需求编号。
+- `SRS_v1.0.md` 中保留 `FR-01`—`FR-22` 与 `NFR-01`—`NFR-03` 的需求编号。
 - `detailed-use-cases.md` 保留 `UC06 / FR-06 / US06`、`UC09 / FR-09 / US09`、`UC19 / FR-19 / US19` 等关键追溯链。
 - `requirements-traceability.md` 以 `US01`—`US25` 为故事主键。
 - 算法原型、测试代码和 GitHub Actions 工作流没有更改。
