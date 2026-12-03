@@ -2,7 +2,7 @@ name: CoChange Prototype Tests
 
 on:
   push:
-    branches: [main]
+    branches: [main, docs/requirements-kickoff]
   pull_request:
 
 jobs:

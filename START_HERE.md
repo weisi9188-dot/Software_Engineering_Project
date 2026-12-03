@@ -50,7 +50,7 @@ git push -u origin docs/requirements-kickoff
 # 然后在 GitHub 发起 PR，由另一位组员评审，再合并。
 ```
 
-本包**没有**上传到 GitHub，也不会自动创建 Issues 或代替真人访谈。
+本包已合入 `docs/requirements-kickoff` 分支；GitHub Issues 仍需逐条创建，真人访谈也不能由材料包代替。
 
 ## 下次课前核对
 
