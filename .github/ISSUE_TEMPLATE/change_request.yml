@@ -1,0 +1,94 @@
+name: 需求变更（ChangeScope）
+description: 需求的新增、修改或取消申请；变更一律先开 Issue，再走 PR
+title: "[Change] "
+labels: ["change-request"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        本模板用于 SRS 候选稿及后续基线的需求变更。**口头讨论不算变更**：先在此登记，再由 PR 修改文档并在 `docs/requirements/change-log.md` 归档。
+        变更编号从 `CR-001` 起顺序分配，已分配的编号不复用。
+  - type: input
+    id: change-id
+    attributes:
+      label: 变更编号
+      placeholder: "CR-001"
+    validations:
+      required: true
+  - type: dropdown
+    id: change-type
+    attributes:
+      label: 变更类型
+      options:
+        - 新增需求
+        - 修改需求
+        - 取消需求
+        - 澄清 / 文档修订
+    validations:
+      required: true
+  - type: input
+    id: affected-items
+    attributes:
+      label: 受影响的需求 / 故事 / 用例 / 模型
+      placeholder: "FR-09、US09、UC09、models/sequence/UC09-cochange-query.mmd"
+    validations:
+      required: true
+  - type: textarea
+    id: content
+    attributes:
+      label: 变更内容与理由
+      description: 写清改什么、为什么改；如与调研证据有关，请给出证据位置。
+      placeholder: |
+        现状：……
+        变更为：……
+        理由：……
+    validations:
+      required: true
+  - type: textarea
+    id: impact
+    attributes:
+      label: 影响分析
+      description: 是否影响权限矩阵、验收标准、追溯矩阵、已完成模型、测试计划或已发布版本。
+      placeholder: |
+        SRS 章节：……
+        追溯矩阵：……
+        需同步修改的模型 / 测试：……
+    validations:
+      required: true
+  - type: input
+    id: evidence
+    attributes:
+      label: 依据或证据链接
+      description: 访谈记录、Issue、PR 或评审结论；没有证据时如实写“暂无，待评审”。
+      placeholder: "docs/requirements/interview-records/IR-01.md 或 暂无"
+    validations:
+      required: true
+  - type: dropdown
+    id: baseline
+    attributes:
+      label: 是否影响 v1.0 基线
+      options:
+        - 是（需重新评审并更新版本）
+        - 否（仅澄清表述）
+        - 待评估
+    validations:
+      required: true
+  - type: textarea
+    id: review
+    attributes:
+      label: 评审结论
+      description: 由评审人填写：参与人、日期、结论（通过 / 修改后通过 / 不通过）。
+      placeholder: "评审人：…… 日期：…… 结论：……"
+    validations:
+      required: false
+  - type: checkboxes
+    id: confirm
+    attributes:
+      label: 提交前确认
+      options:
+        - label: 已核对受影响的 FR / US / UC 编号，未复用已删除的编号
+          required: true
+        - label: 未在 Issue 中粘贴令牌、个人信息或私有仓库敏感内容
+          required: true
+        - label: 知道合并后需要在 change-log.md 登记
+          required: true

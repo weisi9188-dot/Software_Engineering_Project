@@ -1,0 +1,142 @@
+%% ChangeScope 分析类图（18 个分析类，C01—C18）
+%% 对应文档：docs/analysis-modeling.md 第 1 节
+classDiagram
+    class User {
+        +String userId
+        +String githubLogin
+        +String displayName
+        +login() bool
+        +hasRole(projectId, role) bool
+    }
+    class Project {
+        +String projectId
+        +String name
+        +addRepository(repoId) bool
+    }
+    class ProjectMembership {
+        +String userId
+        +String projectId
+        +String role
+        +checkPermission(action) bool
+    }
+    class Repository {
+        +String repoId
+        +String fullName
+        +String defaultBranch
+        +DateTime lastSyncedAt
+        +syncHistory() AnalysisJob
+    }
+    class PullRequest {
+        +String repoId
+        +int number
+        +String headSha
+        +String state
+        +isOutdated(sha) bool
+    }
+    class Commit {
+        +String sha
+        +DateTime committedAt
+        +bool isMerge
+    }
+    class ChangedFile {
+        +String path
+        +String changeType
+        +int additions
+        +int deletions
+    }
+    class FileHistory {
+        +String path
+        +int commitCount
+        +DateTime lastModifiedAt
+    }
+    class CoChangeRelation {
+        +String fileA
+        +String fileB
+        +int coChangeCount
+        +int supportCountA
+        +double strength
+        +isAboveThreshold(minSupport) bool
+    }
+    class AnalysisJob {
+        +String jobId
+        +String status
+        +String snapshotId
+        +start()
+        +finish()
+        +fail(reason)
+    }
+    class RiskAssessment {
+        +String assessmentId
+        +String headSha
+        +double score
+        +String level
+        +DateTime createdAt
+        +isStale() bool
+    }
+    class RiskFactor {
+        +String factorType
+        +double rawValue
+        +double normalizedValue
+        +double weight
+        +double contribution
+    }
+    class RiskRuleSet {
+        +String ruleSetId
+        +String projectId
+        +String name
+    }
+    class RuleVersion {
+        +String versionId
+        +double weightScale
+        +double weightHistory
+        +double weightCoChange
+        +String createdBy
+        +DateTime createdAt
+        +validateWeights() bool
+    }
+    class ReviewerProfile {
+        +String userId
+        +Map fileExperience
+        +int recentReviewCount
+        +int currentLoad
+    }
+    class ReviewerRecommendation {
+        +String recommendationId
+        +double matchScore
+        +int rank
+        +String reason
+    }
+    class RiskFeedback {
+        +String feedbackId
+        +String verdict
+        +String comment
+        +DateTime createdAt
+    }
+    class EvaluationReport {
+        +String reportId
+        +String period
+        +Map metrics
+        +generate() void
+    }
+
+    Project "1" --> "*" Repository : 包含
+    Project "1" --> "*" ProjectMembership : 授权
+    Project "1" --> "*" RiskRuleSet : 配置
+    User "1" --> "*" ProjectMembership : 属于
+    User "1" --> "1" ReviewerProfile : 经验档案
+    Repository "1" --> "*" PullRequest : 产生
+    Repository "1" --> "*" FileHistory : 统计
+    Repository "1" --> "*" Commit : 包含
+    Commit "1" --> "*" ChangedFile : 变更
+    PullRequest "1" --> "*" ChangedFile : 修改
+    PullRequest "1" --> "*" AnalysisJob : 触发
+    PullRequest "1" --> "*" RiskAssessment : 生成
+    FileHistory "1" --> "*" CoChangeRelation : 形成
+    AnalysisJob "1" --> "1" RiskAssessment : 产出
+    RiskAssessment "1" --> "*" RiskFactor : 由…组成
+    RiskAssessment "*" --> "1" RuleVersion : 使用规则
+    RiskRuleSet "1" --> "*" RuleVersion : 版本化
+    RiskAssessment "1" --> "*" ReviewerRecommendation : 推荐
+    ReviewerRecommendation "*" --> "1" ReviewerProfile : 依据
+    RiskAssessment "1" --> "*" RiskFeedback : 被反馈
+    Project "1" --> "*" EvaluationReport : 汇总

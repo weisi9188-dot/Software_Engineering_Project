@@ -1,0 +1,13 @@
+%% 状态图 B：风险评估结果 RiskAssessment 的有效性
+%% 对应文档：docs/analysis-modeling.md 第 2.2 节
+stateDiagram-v2
+    state "当前有效" as Current
+    state "已过期" as Stale
+    state "已失效" as Invalid
+
+    [*] --> Current : 生成时绑定 PR head SHA 与规则版本
+    Current --> Stale : PR 出现新提交
+    Stale --> Current : 对新 head SHA 重新分析
+    Current --> Invalid : 规则版本禁用或仓库授权撤销
+    Stale --> Invalid : 规则版本禁用或仓库授权撤销
+    Invalid --> [*]
