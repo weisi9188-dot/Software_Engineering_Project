@@ -187,6 +187,19 @@ classDiagram
 - `Commit` 与 `ChangedFile` 的聚合关系支持追溯“某条关联来自哪些历史提交”。
 - 类图只表达分析领域，不含 GitHub 原生审批、评论等对象，避免与外部系统职责重叠。
 
+### 1.1 关键类 CRC 卡（评审补充）
+
+> 完整 18 类见类图；下表先补评审要求的关键 6 类，其余在详细设计阶段补齐。
+
+| 类 | 职责（Responsibilities） | 协作类（Collaborators） |
+|---|---|---|
+| `User` | 维护 GitHub 身份；判定项目内角色与权限 | `ProjectMembership`、`ReviewerProfile` |
+| `Repository` | 保存授权仓库元数据；触发历史同步；维护同步水位 | `Project`、`Commit`、`PullRequest`、`AnalysisJob` |
+| `AnalysisJob` | 管理采集/分析任务生命周期；绑定数据快照；支持重试与失败记录 | `Repository`、`PullRequest`、`RiskAssessment` |
+| `RiskAssessment` | 保存分数、等级与规则版本；判断是否过期 | `RiskFactor`、`RuleVersion`、`ReviewerRecommendation` |
+| `CoChangeRelation` | 统计共同修改次数与关联强度；执行最小支持度过滤 | `FileHistory`、`ChangedFile` |
+| `ReviewerRecommendation` | 生成候选审查员排序；保存推荐依据；排除 PR 作者与无权限者 | `ReviewerProfile`、`RiskAssessment` |
+
 ## 2. 状态图
 
 ### 2.1 分析任务 `AnalysisJob`

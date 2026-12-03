@@ -1,35 +1,35 @@
-# ChangeScope 需求追溯矩阵（候选）
+# ChangeScope 需求追溯矩阵 v0
 
 > 本矩阵建立从 **需求→用户故事→业务用例/非功能验证→计划测试** 的结构关联。
-> 当前证据列为“待补充”，代表真实调研尚未被此材料包证明；测试编号是**计划ID**，并非测试已执行或通过。
+> 对应 [SRS 1.0](SRS_v1.0.md)。真实调研补证按 REV-01 延期，证据列仍为“待补充”。测试编号代表计划用例，执行记录随开发补充。
 
 | 需求编号 | 用户故事 | 用例/验证场景 | 计划测试 | 真实调研证据 | 状态 |
 |---|---|---|---|---|---|
-| `FR-01` | `US01` | `UC01` | `TC-UC01-01` | 待补充 | 假设，待评审 |
-| `FR-02` | `US02` | `UC02` | `TC-UC02-01` | 待补充 | 假设，待评审 |
-| `FR-03` | `US03` | `UC03` | `TC-UC03-01` | 待补充 | 假设，待评审 |
-| `FR-04` | `US04` | `UC04` | `TC-UC04-01` | 待补充 | 假设，待评审 |
-| `FR-05` | `US05` | `UC05` | `TC-UC05-01` | 待补充 | 假设，待评审 |
-| `FR-06` | `US06` | `UC06` | `TC-UC06-01` | 待补充 | 假设，待评审 |
-| `FR-07` | `US07` | `UC07` | `TC-UC07-01` | 待补充 | 假设，待评审 |
-| `FR-08` | `US08` | `UC08` | `TC-UC08-01` | 待补充 | 假设，待评审 |
-| `FR-09` | `US09` | `UC09` | `TC-UC09-01` | 待补充 | 假设，待评审 |
-| `FR-10` | `US10` | `UC10` | `TC-UC10-01` | 待补充 | 假设，待评审 |
-| `FR-11` | `US11` | `UC11` | `TC-UC11-01` | 待补充 | 假设，待评审 |
-| `FR-12` | `US12` | `UC12` | `TC-UC12-01` | 待补充 | 假设，待评审 |
-| `FR-13` | `US13` | `UC13` | `TC-UC13-01` | 待补充 | 假设，待评审 |
-| `FR-14` | `US14` | `UC14` | `TC-UC14-01` | 待补充 | 假设，待评审 |
-| `FR-15` | `US15` | `UC15` | `TC-UC15-01` | 待补充 | 假设，待评审 |
-| `FR-16` | `US16` | `UC16` | `TC-UC16-01` | 待补充 | 假设，待评审 |
-| `FR-17` | `US17` | `UC17` | `TC-UC17-01` | 待补充 | 假设，待评审 |
-| `FR-18` | `US18` | `UC18` | `TC-UC18-01` | 待补充 | 假设，待评审 |
-| `FR-19` | `US19` | `UC19` | `TC-UC19-01` | 待补充 | 假设，待评审 |
-| `FR-20` | `US20` | `UC20` | `TC-UC20-01` | 待补充 | 假设，待评审 |
-| `FR-21` | `US21` | `UC21` | `TC-UC21-01` | 待补充 | 假设，待评审 |
-| `FR-22` | `US22` | `UC22` | `TC-UC22-01` | 待补充 | 假设，待评审 |
-| `NFR-01` | `US23` | `VT-NFR01` | `TC-NFR01-01` | 待补充 | 假设，待评审 |
-| `NFR-02` | `US24` | `VT-NFR02` | `TC-NFR02-01` | 待补充 | 假设，待评审 |
-| `NFR-03` | `US25` | `VT-NFR03` | `TC-NFR03-01` | 待补充 | 假设，待评审 |
+| `FR-01` | [US01 #1](https://github.com/weisi9188-dot/Software_Engineering_Project/issues/1) | `UC01` | `TC-UC01-01` | 待补充 | 调研待核实 |
+| `FR-02` | [US02 #2](https://github.com/weisi9188-dot/Software_Engineering_Project/issues/2) | `UC02` | `TC-UC02-01` | 待补充 | 调研待核实 |
+| `FR-03` | [US03 #3](https://github.com/weisi9188-dot/Software_Engineering_Project/issues/3) | `UC03` | `TC-UC03-01` | 待补充 | 调研待核实 |
+| `FR-04` | [US04 #4](https://github.com/weisi9188-dot/Software_Engineering_Project/issues/4) | `UC04` | `TC-UC04-01` | 待补充 | 调研待核实 |
+| `FR-05` | [US05 #5](https://github.com/weisi9188-dot/Software_Engineering_Project/issues/5) | `UC05` | `TC-UC05-01` | 待补充 | 调研待核实 |
+| `FR-06` | [US06 #6](https://github.com/weisi9188-dot/Software_Engineering_Project/issues/6) | `UC06` | `TC-UC06-01` | 待补充 | 调研待核实 |
+| `FR-07` | [US07 #7](https://github.com/weisi9188-dot/Software_Engineering_Project/issues/7) | `UC07` | `TC-UC07-01` | 待补充 | 调研待核实 |
+| `FR-08` | [US08 #8](https://github.com/weisi9188-dot/Software_Engineering_Project/issues/8) | `UC08` | `TC-UC08-01` | 待补充 | 调研待核实 |
+| `FR-09` | [US09 #9](https://github.com/weisi9188-dot/Software_Engineering_Project/issues/9) | `UC09` | `TC-UC09-01` | 待补充 | 调研待核实 |
+| `FR-10` | [US10 #10](https://github.com/weisi9188-dot/Software_Engineering_Project/issues/10) | `UC10` | `TC-UC10-01` | 待补充 | 调研待核实 |
+| `FR-11` | [US11 #11](https://github.com/weisi9188-dot/Software_Engineering_Project/issues/11) | `UC11` | `TC-UC11-01` | 待补充 | 调研待核实 |
+| `FR-12` | [US12 #12](https://github.com/weisi9188-dot/Software_Engineering_Project/issues/12) | `UC12` | `TC-UC12-01` | 待补充 | 调研待核实 |
+| `FR-13` | [US13 #13](https://github.com/weisi9188-dot/Software_Engineering_Project/issues/13) | `UC13` | `TC-UC13-01` | 待补充 | 调研待核实 |
+| `FR-14` | [US14 #14](https://github.com/weisi9188-dot/Software_Engineering_Project/issues/14) | `UC14` | `TC-UC14-01` | 待补充 | 调研待核实 |
+| `FR-15` | [US15 #15](https://github.com/weisi9188-dot/Software_Engineering_Project/issues/15) | `UC15` | `TC-UC15-01` | 待补充 | 调研待核实 |
+| `FR-16` | [US16 #16](https://github.com/weisi9188-dot/Software_Engineering_Project/issues/16) | `UC16` | `TC-UC16-01` | 待补充 | 调研待核实 |
+| `FR-17` | [US17 #17](https://github.com/weisi9188-dot/Software_Engineering_Project/issues/17) | `UC17` | `TC-UC17-01` | 待补充 | 调研待核实 |
+| `FR-18` | [US18 #18](https://github.com/weisi9188-dot/Software_Engineering_Project/issues/18) | `UC18` | `TC-UC18-01` | 待补充 | 调研待核实 |
+| `FR-19` | [US19 #19](https://github.com/weisi9188-dot/Software_Engineering_Project/issues/19) | `UC19` | `TC-UC19-01` | 待补充 | 调研待核实 |
+| `FR-20` | [US20 #20](https://github.com/weisi9188-dot/Software_Engineering_Project/issues/20) | `UC20` | `TC-UC20-01` | 待补充 | 调研待核实 |
+| `FR-21` | [US21 #21](https://github.com/weisi9188-dot/Software_Engineering_Project/issues/21) | `UC21` | `TC-UC21-01` | 待补充 | 调研待核实 |
+| `FR-22` | [US22 #22](https://github.com/weisi9188-dot/Software_Engineering_Project/issues/22) | `UC22` | `TC-UC22-01` | 待补充 | 调研待核实 |
+| `NFR-01` | [US23 #23](https://github.com/weisi9188-dot/Software_Engineering_Project/issues/23) | `VT-NFR01` | `TC-NFR01-01` | 待补充 | 调研待核实 |
+| `NFR-02` | [US24 #24](https://github.com/weisi9188-dot/Software_Engineering_Project/issues/24) | `VT-NFR02` | `TC-NFR02-01` | 待补充 | 调研待核实 |
+| `NFR-03` | [US25 #25](https://github.com/weisi9188-dot/Software_Engineering_Project/issues/25) | `VT-NFR03` | `TC-NFR03-01` | 待补充 | 调研待核实 |
 
 ## 课堂上建议演示的一条完整追溯链
 
@@ -70,7 +70,7 @@ TC-UC09-01 计划测试：N(A)=25, N(A,B)=18 → 关联值0.72
 - 新增或变更需求应开变更Issue（`[Change]` 模板），说明受影响的故事、用例、模型、测试及评审人，合并后登记到 [change-log.md](change-log.md)。
 - 收集真实用户反馈后把证据列改为真实仓库相对路径，引用具体访谈条目；避免写“很多人说”。
 - 将测试编号与将来实际Pytest/端到端脚本对应，再报告测试通过情况。
-- 正式版应由四人共同核对，PR Review后发布Release `v1.0`，不在当前候选稿上伪填评审结论。
+- 小组确认结论记入 [需求评审记录](SRS_review_record.md)，提交经同伴 Review 的 PR 合并后发布 Release `v1.0`。
 
 ## 口头反馈对应关系补充（不作为已确认的用户故事）
 
