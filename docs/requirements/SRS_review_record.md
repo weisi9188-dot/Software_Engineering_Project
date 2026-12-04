@@ -26,7 +26,7 @@
 | 需求规格说明书 | [SRS v1.0](SRS_v1.0.md)，从 `0.9.3-candidate` 整理 |
 | 用例模型 | `models/use-case-all.puml`、`models/use-case-all.svg`（22 个用例） |
 | 详细用例与活动图 | `docs/requirements/detailed-use-cases.md`，UC06/UC09/UC19 |
-| 用户故事 | `docs/requirements/issue-drafts/US01—US25.md`，GitHub Issue #1—#25 |
+| 用户故事 | [user-stories.md](user-stories.md)，GitHub Issue #1—#25 |
 | 追溯矩阵 | [requirements-traceability.md](requirements-traceability.md) |
 | 分析建模初稿 | `docs/analysis-modeling.md`（类图 18 类、状态图 2 张、顺序图 3 张） |
 | 变更控制 | [change-log.md](change-log.md)、`.github/ISSUE_TEMPLATE/change_request.yml` |

@@ -55,7 +55,7 @@ GitHub Pull Request 可以展示直接修改的文件，但代码审查员还可
 
 共整理 **22 个候选功能用例**，覆盖上述三类角色。下图为核心用例预览。
 
-![ChangeScope 核心用例图](models/use-case-main.svg)
+![ChangeScope 核心用例图](../models/use-case-all.svg)
 
 [查看全部22个用例图](models/use-case-all.svg) · [查看完整 PlantUML 图源](models/use-case-all.puml)
 

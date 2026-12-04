@@ -156,7 +156,7 @@ flowchart LR
 
 ## 5. 功能性需求
 
-**统一编号规则：** 用户故事为 `US01`—`US25`（`US01`—`US22`为功能，`US23`—`US25`为非功能）；`FR-XX`代表功能需求，`NFR-XX`代表非功能需求，`UCXX`代表功能用例。非功能需求编号**不是**故事编号。旧版本对应关系见 [故事编号迁移对照](story-id-migration.md)。正式需求变更须保留编号稳定性。完整Given/When/Then见 `docs/requirements/issue-drafts/`。
+**统一编号规则：** 用户故事为 `US01`—`US25`（`US01`—`US22`为功能，`US23`—`US25`为非功能）；`FR-XX`代表功能需求，`NFR-XX`代表非功能需求，`UCXX`代表功能用例。非功能需求编号**不是**故事编号。故事编号已统一为 US01—US25，不再保留旧编号；完整 Given/When/Then 见 GitHub Issue #1—#25 和 [user-stories.md](user-stories.md)。正式需求变更须保留编号稳定性。
 
 | 需求ID | 用例ID | 功能名称 | 主要参与者 | 系统必须支持的能力 | 优先级 |
 |---|---|---|---|---|---|
@@ -219,10 +219,10 @@ flowchart LR
 
 核心用例图预览：
 
-![ChangeScope 核心用例图](../../models/use-case-main.svg)
+![ChangeScope 核心用例图](../../models/use-case-all.svg)
 
 - 完整22项用例的正式 PlantUML 图源：`models/use-case-all.puml`
-- 核心用例 PlantUML 图源：`models/use-case-main.puml`
+- 核心用例 PlantUML 图源：`models/use-case-all.puml`
 - 三个关键业务的细化用例：`docs/requirements/detailed-use-cases.md`
 - 三个业务活动图：`models/activity/UC06.mmd`、`UC09.mmd`、`UC19.mmd`
 
