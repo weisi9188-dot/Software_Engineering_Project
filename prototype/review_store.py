@@ -9,7 +9,7 @@ import sqlite3
 
 from .cochange import calculate_cochanges
 from .history import changed_files, git, history_window, read_commits, resolve
-from .recommend import recommend
+from .recommend import for_revision
 
 
 def identity(*values) -> str:
@@ -29,6 +29,7 @@ def now() -> str:
 def connect(path: str) -> sqlite3.Connection:
     db = sqlite3.connect(path)
     db.row_factory = sqlite3.Row
+    db.execute("PRAGMA foreign_keys=ON")
     db.executescript("""
         CREATE TABLE IF NOT EXISTS commits (
             repo TEXT, sha TEXT, payload TEXT NOT NULL, PRIMARY KEY(repo, sha));
@@ -37,6 +38,12 @@ def connect(path: str) -> sqlite3.Connection:
             min_support INTEGER NOT NULL, created TEXT NOT NULL, payload TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS reports (
             id TEXT PRIMARY KEY, repo TEXT NOT NULL, payload TEXT NOT NULL);
+        CREATE TABLE IF NOT EXISTS file_checks (
+            id INTEGER PRIMARY KEY, report_id TEXT NOT NULL REFERENCES reports(id),
+            path_json TEXT NOT NULL, reviewer TEXT NOT NULL, verdict TEXT NOT NULL,
+            note TEXT NOT NULL, created TEXT NOT NULL);
+        CREATE INDEX IF NOT EXISTS checks_by_candidate
+            ON file_checks(report_id, path_json, reviewer, id);
     """)
     return db
 
@@ -74,14 +81,15 @@ def analyze(db, repo, pr, head, snapshot, *, top=5, min_score=0.0):
     if row is None:
         raise ValueError("本仓库没有这个索引快照，请先同步")
     base, head = row["base"], resolve(repo, head)
-    rule = identity("file-review-v1", top, float(min_score), row["min_support"])
+    rule = identity("file-review-path-check-v2", top, float(min_score), row["min_support"])
     report_id = identity(rid, pr, head, base, snapshot, rule)
     existing = db.execute("SELECT payload FROM reports WHERE id=?", (report_id,)).fetchone()
     if existing:
         return json.loads(existing[0])
     index = json.loads(row["payload"])
     paths = changed_files(repo, base, head)
-    analysis = recommend(index, paths, top=top, min_score=min_score, min_support=row["min_support"])
+    analysis = for_revision(index, paths, repo, head, top=top, min_score=min_score,
+                            min_support=row["min_support"])
     evidence = {s for r in analysis["candidates"] for e in r["sources"] for s in e["commits"]}
     report = {"id": report_id, "pr": pr, "head_sha": head, "base_sha": base,
               "snapshot_id": snapshot, "snapshot_time": row["created"], "rule_version": rule,
@@ -106,3 +114,44 @@ def freshness(db, report_id, repo, base, head):
         raise ValueError("报告不属于这个本地仓库")
     return [name for name, ref in [("base_sha", base), ("head_sha", head)]
             if report[name] != resolve(repo, ref)]
+
+
+VERDICTS = {"no-impact": "已查，无需改动", "needs-tests": "需要补测",
+            "needs-change": "需要改动", "uncertain": "待确认"}
+
+
+def _check_dict(row):
+    return {"id": row["id"], "report_id": row["report_id"], "path": json.loads(row["path_json"]),
+            "reviewer": row["reviewer"], "verdict": row["verdict"], "note": row["note"],
+            "created": row["created"]}
+
+
+def record_check(db, report_id, path, reviewer, verdict, note=""):
+    reviewer, note = reviewer.strip(), note.strip()
+    if not reviewer or verdict not in VERDICTS:
+        raise ValueError("核查需要操作者和有效结论")
+    report = load_report(db, report_id)
+    if not report["analysis"].get("paths_verified"):
+        raise ValueError("旧报告未验证路径，请重新分析后登记核查")
+    if path not in {r["target"] for r in report["analysis"]["candidates"]}:
+        raise ValueError("只能核查这份报告列出的候选文件")
+    key = (report_id, json.dumps(path), reviewer)
+    with db:
+        db.execute("BEGIN IMMEDIATE")
+        last = db.execute("""SELECT * FROM file_checks WHERE report_id=? AND path_json=? AND reviewer=?
+                             ORDER BY id DESC LIMIT 1""", key).fetchone()
+        if last and (last["verdict"], last["note"]) == (verdict, note):
+            return _check_dict(last)
+        cur = db.execute("""INSERT INTO file_checks(report_id,path_json,reviewer,verdict,note,created)
+                            VALUES(?,?,?,?,?,?)""", (*key, verdict, note, now()))
+        return _check_dict(db.execute("SELECT * FROM file_checks WHERE id=?", (cur.lastrowid,)).fetchone())
+
+
+def file_checks(db, report_id, *, history=False):
+    load_report(db, report_id)
+    rows = [_check_dict(r) for r in db.execute(
+        "SELECT * FROM file_checks WHERE report_id=? ORDER BY id", (report_id,))]
+    if history:
+        return rows
+    latest = {(r["path"], r["reviewer"]): r for r in rows}
+    return [latest[k] for k in sorted(latest)]
