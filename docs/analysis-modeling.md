@@ -135,6 +135,10 @@ classDiagram
     }
     class RiskFeedback {
         +String feedbackId
+        +String reportId
+        +String scope
+        +String targetPath
+        +String reviewerId
         +String verdict
         +String comment
         +DateTime createdAt
@@ -166,6 +170,7 @@ classDiagram
     RiskAssessment "1" --> "*" ReviewerRecommendation : 推荐
     ReviewerRecommendation "*" --> "1" ReviewerProfile : 依据
     RiskAssessment "1" --> "*" RiskFeedback : 被反馈
+    User "1" --> "*" RiskFeedback : 登记核查
     Project "1" --> "*" EvaluationReport : 汇总
 ```
 
@@ -177,6 +182,8 @@ classDiagram
 - 类图只表达分析领域，不含 GitHub 原生审批、评论等对象，避免与外部系统职责重叠。
 
 ### 1.1 关键类 CRC 卡（评审补充）
+
+UC17 中，`RiskFeedback.scope` 表示文件核查，`targetPath` 必须出现在该版本的候选列表中。记录由 `reportId`、`targetPath` 和 `reviewerId` 定位，每次改判保存结论、说明及时间。UC16 的整份报告反馈不需要指定文件。原型仅实现 UC17，SQLite 中以 `file_checks` 表和外键连接固定版本的本地报告。
 
 > 完整 18 类见类图；下表先补评审要求的关键 6 类，其余在详细设计阶段补齐。
 
@@ -352,7 +359,7 @@ sequenceDiagram
 ## 5. 待确认问题
 
 1. `CoChangeRelation` 是否需要独立持久化，还是按查询实时计算（影响性能与索引设计）。
-2. `RiskFeedback` 是否允许一条反馈对应多个风险因素，还是一对一。
+2. UC16 的整份风险提示反馈是否进一步细到风险因素仍待确认。UC17 的文件核查范围已经明确：一条记录属于一份固定版本报告、一个候选路径和一位操作者。改判保留旧记录，多人可以分别登记。
 3. 审查负载指标的数据来源与更新频率（GitHub 审查请求 / 评论数）。
 4. 状态图中“规则版本禁用”目前是假设场景，需与 FR-19/20 的规则生命周期一起确认。
 5. 顺序图中的接口路径仅为示意，设计阶段再定 REST 资源命名。

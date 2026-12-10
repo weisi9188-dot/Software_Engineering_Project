@@ -39,6 +39,23 @@ python -m prototype.review --db $db show --id $r.report_id --repo . --base $base
 ## 规则与边界
 
 - 历史默认只看最近 300 次符合采集规则的非合并提交。忽略单次修改超过 30 个文件的提交，最小共同修改次数默认为 2。对单仓库 JSON 输入要求每条记录提供稳定 ID，重复 ID 若有不同文件集合会报错。
-- Git 路径按 NUL 分隔，支持中文与空格。历史未归并跨重命名链，删除不计入历史共变更。本次 PR 比较则将删除路径、重命名的两端均视为已涉及。
+- Git 路径按 NUL 分隔。历史共变更保持原路径和 SHA。出报告前在固定 head 的文件树验证候选。对不存在的历史路径，沿最近 300 次第一父提交中唯一且内容未变的 Git 改名事件寻找现名，展示原路径和改名提交。无法确定或已经删除的路径跳过，再取前五。PR 自身涉及的重命名两端仍从候选排除。只有 JSON 提交列表的样例无法验证文件树，会标明限制。
 - 历史采集见 `history.py`，计数见 `cochange.py`，PR 推荐见 `recommend.py`，SQLite 持久化见 `review_store.py`。SQLite 供受信任用户本地运行。在线系统仍需项目级鉴权、GitHub 同步、综合风险评分和性能验证，不能直接将本地命令暴露为多用户服务。
 - 离线评估的固定输入、对照方法和结果见[公开仓库实验](../docs/experiments/file-recommendations.md)。
+
+## 第五课演示逐文件核查
+
+在仓库根目录运行 `python -m examples.file_check_demo`。演示在临时 Git 仓库生成一份报告，保留从 `old_api.py` 到 `api.py` 的提交依据，随后分别登记“需要补测”和“已查，无需改动”。数据为课堂构造样例，结束后自动清理。
+
+使用自己的报告时，先从 `show` 输出中选一个真实候选路径。以下 PowerShell 示例沿用前文的数据库和报告变量：
+
+```powershell
+$report = python -m prototype.review --db $db show --id $r.report_id --json | ConvertFrom-Json
+if ($report.analysis.candidates.Count -gt 0) {
+    $file = $report.analysis.candidates[0].target
+    python -m prototype.review --db $db check --id $r.report_id --file $file --reviewer demo-reviewer --verdict needs-tests --note "补边界测试"
+    python -m prototype.review --db $db show --id $r.report_id --history
+}
+```
+
+结论可选 `needs-tests`、`needs-change`、`no-impact`、`uncertain`。默认显示各人对各文件的最新记录，`--history` 显示历次改判。重复登记相同内容不会产生额外记录。核查属于指定版本的报告，保留旧报告不会把结论复制给新版本。操作者是本地填写的演示标识，尚未接入 GitHub 身份或审批。升级前生成的报告可以读取，需重新分析后才可登记核查。

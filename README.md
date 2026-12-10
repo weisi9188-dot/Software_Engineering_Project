@@ -20,7 +20,7 @@ ChangeScope 面向多人 GitHub 协作场景：分析仓库历史提交与 Pull 
 | 需求追溯矩阵 | [docs/requirements/requirements-traceability.md](docs/requirements/requirements-traceability.md) | 初版 |
 | 分析建模草稿 | [docs/analysis-modeling.md](docs/analysis-modeling.md) | 类图 / 状态图 / 顺序图初稿 |
 | 需求变更通道 | [.github/ISSUE_TEMPLATE/change_request.yml](.github/ISSUE_TEMPLATE/change_request.yml) + [变更记录](docs/requirements/change-log.md) | 已建立 |
-| PR 文件核查原型 | [演示命令和架构](prototype/README.md) · [测试](tests/) · [公开仓库实验](docs/experiments/file-recommendations.md) | 支持本地 Git 增量采集、快照、整条 PR 的关联建议和离线报告 |
+| PR 文件核查原型 | [演示命令和架构](prototype/README.md) · [测试](tests/) · [双仓库排序实验](docs/experiments/ranking-by-file-type.md) | 核对固定版本的候选路径，保留改名证据，逐文件登记核查结论 |
 
 > **证据边界：** 当前需求来自设计方案与组内选题讨论，尚不能声称已完成外部真实用户访谈。任何“用户验证”结论都必须有对应的访谈记录链接，不得补写或编造。
 

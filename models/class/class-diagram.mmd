@@ -115,6 +115,10 @@ classDiagram
     }
     class RiskFeedback {
         +String feedbackId
+        +String reportId
+        +String scope
+        +String targetPath
+        +String reviewerId
         +String verdict
         +String comment
         +DateTime createdAt
@@ -146,4 +150,5 @@ classDiagram
     RiskAssessment "1" --> "*" ReviewerRecommendation : 推荐
     ReviewerRecommendation "*" --> "1" ReviewerProfile : 依据
     RiskAssessment "1" --> "*" RiskFeedback : 被反馈
+    User "1" --> "*" RiskFeedback : 登记核查
     Project "1" --> "*" EvaluationReport : 汇总
