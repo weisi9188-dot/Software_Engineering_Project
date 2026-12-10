@@ -234,16 +234,15 @@ stateDiagram-v2
     state "当前有效" as Current
     state "已过期" as Stale
     state "已失效" as Invalid
-
-    [*] --> Current : 生成时绑定 PR head SHA 与规则版本
-    Current --> Stale : PR 出现新提交
-    Stale --> Current : 对新 head SHA 重新分析
-    Current --> Invalid : 规则版本禁用或仓库授权撤销
-    Stale --> Invalid : 规则版本禁用或仓库授权撤销
+    [*] --> Current : 保存时 head SHA 与 base SHA 均未变
+    [*] --> Stale : 计算期间 head SHA 或 base SHA 已变
+    Current --> Stale : head SHA 或 base SHA 变化
+    Current --> Invalid : 规则版本禁用或仓库撤权
+    Stale --> Invalid : 规则版本禁用或仓库撤权
     Invalid --> [*]
 ```
 
-**约束：** 过期结果可以查看，但界面必须标注“基于旧版本 / 已过期”，不能作为当前结论展示。
+有权限的用户可以查看标为“已过期”的旧报告。重新分析会保存一份新报告，旧报告继续保留。撤销仓库授权后禁止读取其报告。
 
 ## 3. 顺序图
 
