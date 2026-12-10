@@ -17,6 +17,8 @@
 
 ## 复跑
 
+扩展实验沿用同一批 Click 提交，加入 Requests，并分开比较源码、测试、文档与其他文件。见[双仓库排序对照与失败案例](ranking-by-file-type.md)。
+
 在 ChangeScope 仓库根目录执行。Click 需为含该标记的完整克隆。以下命令不需要 GitHub token。
 
 ```bash

@@ -1,11 +1,30 @@
 """固定一次历史切分，比较共变更和热点文件在留出提交上的 Hit@K。"""
 import argparse
 import json
+from pathlib import PurePosixPath
 from random import Random
 
 from .cochange import calculate_cochanges
 from .history import collect_git_history, git, read_commits, resolve
 from .recommend import recommend
+
+
+def file_kind(path):
+    p = PurePosixPath(path.lower())
+    if ("tests" in p.parts or "test" in p.parts or p.name.startswith("test_")
+            or p.name.endswith("_test.py") or p.name == "conftest.py"):
+        return "tests"
+    if ("docs" in p.parts or "doc" in p.parts or p.suffix in {".md", ".rst", ".adoc"}
+            or p.name.split(".")[0] in {"readme", "changes", "changelog", "authors", "license"}):
+        return "docs"
+    if p.suffix in {".py", ".pyi", ".c", ".h", ".js", ".ts", ".rs", ".go", ".cpp"}:
+        return "source"
+    return "other"
+
+
+def summarize(trials):
+    return {"samples": len(trials), **{m: sum(t["hidden"] in t[m] for t in trials)
+                                       for m in ("cochange", "wilson", "hot_files")}}
 
 
 def evaluate(repo, tip, *, train_limit=300, test_span=100, top=3, seed=42):
@@ -27,15 +46,22 @@ def evaluate(repo, tip, *, train_limit=300, test_span=100, top=3, seed=42):
             continue
         hidden = Random(f"{seed}/{commit['sha']}").choice(files)
         visible = [p for p in files if p != hidden]
-        candidates = [r["target"] for r in recommend(index, visible, top=top)["candidates"]]
+        ordering = [r["target"] for r in recommend(index, visible, top=len(popular) or 1)["candidates"]]
+        candidates = ordering[:top]
+        adjusted = [r["target"] for r in recommend(index, visible, top=top, ranking="wilson")["candidates"]]
         baseline = [p for p in popular if p not in visible][:top]
-        trials.append({"sha": commit["sha"], "hidden": hidden, "cochange": candidates,
-                       "hot_files": baseline})
+        trials.append({"sha": commit["sha"], "hidden": hidden, "kind": file_kind(hidden),
+                       "train_occurrences": index["file_counts"].get(hidden, 0),
+                       "frequency_rank": ordering.index(hidden)+1 if hidden in ordering else None,
+                       "cochange": candidates, "wilson": adjusted, "hot_files": baseline})
     return {"tip": tip, "train_cutoff": cutoff, "train_limit": train_limit, "test_span": test_span,
             "train_commits_counted": index["accepted_commits"], "test_non_merge_commits": len(test_shas),
             "eligible": len(trials), "top": top, "seed": seed,
             "cochange_hits": sum(t["hidden"] in t["cochange"] for t in trials),
             "hot_file_hits": sum(t["hidden"] in t["hot_files"] for t in trials),
+            "wilson_hits": sum(t["hidden"] in t["wilson"] for t in trials),
+            "by_kind": {kind: summarize([t for t in trials if t["kind"] == kind])
+                        for kind in ("source", "tests", "docs", "other")},
             "empty_recommendations": sum(not t["cochange"] for t in trials), "trials": trials}
 
 

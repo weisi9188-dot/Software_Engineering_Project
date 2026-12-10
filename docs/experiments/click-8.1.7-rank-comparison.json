@@ -1,0 +1,467 @@
+{
+  "tip": "874ca2bc1c30d93a4ac6e36a15ed685eafe89097",
+  "train_cutoff": "22d3886f47feab6c3bfa93810fbd2bfb13f513c3",
+  "train_limit": 300,
+  "test_span": 100,
+  "train_commits_counted": 300,
+  "test_non_merge_commits": 34,
+  "eligible": 20,
+  "top": 3,
+  "seed": 42,
+  "cochange_hits": 12,
+  "hot_file_hits": 8,
+  "wilson_hits": 12,
+  "by_kind": {
+    "source": {
+      "samples": 9,
+      "cochange": 3,
+      "wilson": 3,
+      "hot_files": 2
+    },
+    "tests": {
+      "samples": 1,
+      "cochange": 0,
+      "wilson": 0,
+      "hot_files": 0
+    },
+    "docs": {
+      "samples": 6,
+      "cochange": 5,
+      "wilson": 5,
+      "hot_files": 5
+    },
+    "other": {
+      "samples": 4,
+      "cochange": 4,
+      "wilson": 4,
+      "hot_files": 1
+    }
+  },
+  "empty_recommendations": 0,
+  "trials": [
+    {
+      "sha": "fb7c6dbab505c319dfcbb882e66f313fcbf06a0f",
+      "hidden": "src/click/__init__.py",
+      "kind": "source",
+      "train_occurrences": 14,
+      "frequency_rank": 5,
+      "cochange": [
+        "src/click/core.py",
+        "src/click/termui.py",
+        "tests/test_options.py"
+      ],
+      "wilson": [
+        "src/click/core.py",
+        "src/click/termui.py",
+        "tests/test_options.py"
+      ],
+      "hot_files": [
+        "src/click/core.py",
+        "requirements/dev.txt",
+        "src/click/types.py"
+      ]
+    },
+    {
+      "sha": "456fbb6b0053fb01bedf90b64999b0a3c645a3cd",
+      "hidden": "src/click/__init__.py",
+      "kind": "source",
+      "train_occurrences": 14,
+      "frequency_rank": 5,
+      "cochange": [
+        "src/click/core.py",
+        "src/click/termui.py",
+        "tests/test_options.py"
+      ],
+      "wilson": [
+        "src/click/core.py",
+        "src/click/termui.py",
+        "tests/test_options.py"
+      ],
+      "hot_files": [
+        "src/click/core.py",
+        "requirements/dev.txt",
+        "src/click/types.py"
+      ]
+    },
+    {
+      "sha": "0f833b6e5ecf2307c23050823fc70644476b4bdb",
+      "hidden": ".pre-commit-config.yaml",
+      "kind": "other",
+      "train_occurrences": 21,
+      "frequency_rank": 1,
+      "cochange": [
+        ".pre-commit-config.yaml",
+        "requirements/dev.in",
+        "src/click/_compat.py"
+      ],
+      "wilson": [
+        ".pre-commit-config.yaml",
+        "requirements/dev.in",
+        "src/click/_compat.py"
+      ],
+      "hot_files": [
+        "CHANGES.rst",
+        "src/click/core.py",
+        "src/click/types.py"
+      ]
+    },
+    {
+      "sha": "6f35455ddf500d57aa746a4dc06d812ca535dd0e",
+      "hidden": "CHANGES.rst",
+      "kind": "docs",
+      "train_occurrences": 126,
+      "frequency_rank": 1,
+      "cochange": [
+        "CHANGES.rst"
+      ],
+      "wilson": [
+        "CHANGES.rst"
+      ],
+      "hot_files": [
+        "CHANGES.rst",
+        "src/click/core.py",
+        "requirements/dev.txt"
+      ]
+    },
+    {
+      "sha": "2ac3211cb79a63bae8e6f0441136b432ec2126bc",
+      "hidden": "requirements/dev.txt",
+      "kind": "other",
+      "train_occurrences": 62,
+      "frequency_rank": 1,
+      "cochange": [
+        "requirements/dev.txt",
+        "requirements/tests.txt",
+        "requirements/dev.in"
+      ],
+      "wilson": [
+        "requirements/dev.txt",
+        "requirements/tests.txt",
+        "requirements/dev.in"
+      ],
+      "hot_files": [
+        "CHANGES.rst",
+        "src/click/core.py",
+        "requirements/dev.txt"
+      ]
+    },
+    {
+      "sha": "06a2c0f2ec24ef0a3e5ee97ce9ccbcc51ab49d3a",
+      "hidden": "src/click/testing.py",
+      "kind": "source",
+      "train_occurrences": 9,
+      "frequency_rank": 24,
+      "cochange": [
+        "CHANGES.rst",
+        "src/click/_termui_impl.py",
+        "src/click/core.py"
+      ],
+      "wilson": [
+        "CHANGES.rst",
+        "src/click/_termui_impl.py",
+        "src/click/core.py"
+      ],
+      "hot_files": [
+        "CHANGES.rst",
+        "src/click/core.py",
+        "src/click/types.py"
+      ]
+    },
+    {
+      "sha": "a6c7ee060b02eaa62fd15264a669220914cfad4c",
+      "hidden": "CHANGES.rst",
+      "kind": "docs",
+      "train_occurrences": 126,
+      "frequency_rank": 1,
+      "cochange": [
+        "CHANGES.rst"
+      ],
+      "wilson": [
+        "CHANGES.rst"
+      ],
+      "hot_files": [
+        "CHANGES.rst",
+        "src/click/core.py",
+        "requirements/dev.txt"
+      ]
+    },
+    {
+      "sha": "6e05e1fa1c2804410f9916b27edc07076e3b156d",
+      "hidden": "requirements/tests.txt",
+      "kind": "other",
+      "train_occurrences": 24,
+      "frequency_rank": 3,
+      "cochange": [
+        "CHANGES.rst",
+        "src/click/core.py",
+        "requirements/tests.txt"
+      ],
+      "wilson": [
+        "CHANGES.rst",
+        "src/click/core.py",
+        "requirements/tests.txt"
+      ],
+      "hot_files": [
+        "CHANGES.rst",
+        "src/click/core.py",
+        "src/click/types.py"
+      ]
+    },
+    {
+      "sha": "d19d0def9a2a5979312b705bbfd53725aa1d5081",
+      "hidden": "src/click/core.py",
+      "kind": "source",
+      "train_occurrences": 76,
+      "frequency_rank": 2,
+      "cochange": [
+        "CHANGES.rst",
+        "src/click/core.py",
+        "src/click/types.py"
+      ],
+      "wilson": [
+        "CHANGES.rst",
+        "src/click/core.py",
+        "src/click/types.py"
+      ],
+      "hot_files": [
+        "CHANGES.rst",
+        "src/click/core.py",
+        "requirements/dev.txt"
+      ]
+    },
+    {
+      "sha": "e002dbc40ceb6a7e78dbe5e5868744690ba3120f",
+      "hidden": "src/click/shell_completion.py",
+      "kind": "source",
+      "train_occurrences": 14,
+      "frequency_rank": 2,
+      "cochange": [
+        "src/click/core.py",
+        "src/click/shell_completion.py",
+        "src/click/types.py"
+      ],
+      "wilson": [
+        "src/click/core.py",
+        "src/click/shell_completion.py",
+        "src/click/types.py"
+      ],
+      "hot_files": [
+        "src/click/core.py",
+        "requirements/dev.txt",
+        "src/click/types.py"
+      ]
+    },
+    {
+      "sha": "8473b3ced140296b9dd869957e0026eebd94634b",
+      "hidden": "CHANGES.rst",
+      "kind": "docs",
+      "train_occurrences": 126,
+      "frequency_rank": 1,
+      "cochange": [
+        "CHANGES.rst",
+        "src/click/types.py",
+        "tests/test_shell_completion.py"
+      ],
+      "wilson": [
+        "CHANGES.rst",
+        "src/click/types.py",
+        "tests/test_shell_completion.py"
+      ],
+      "hot_files": [
+        "CHANGES.rst",
+        "requirements/dev.txt",
+        "src/click/types.py"
+      ]
+    },
+    {
+      "sha": "77838f86fa647ca82f53a88d6495dfc009b24c41",
+      "hidden": "src/click/core.py",
+      "kind": "source",
+      "train_occurrences": 76,
+      "frequency_rank": 2,
+      "cochange": [
+        "CHANGES.rst",
+        "src/click/core.py",
+        "src/click/termui.py"
+      ],
+      "wilson": [
+        "CHANGES.rst",
+        "src/click/core.py",
+        "src/click/termui.py"
+      ],
+      "hot_files": [
+        "CHANGES.rst",
+        "src/click/core.py",
+        "requirements/dev.txt"
+      ]
+    },
+    {
+      "sha": "9affb021ff0fc71a676511226ac3cf721d2f9e3c",
+      "hidden": "docs/conf.py",
+      "kind": "docs",
+      "train_occurrences": 6,
+      "frequency_rank": null,
+      "cochange": [
+        "CHANGES.rst",
+        "src/click/_compat.py",
+        "src/click/core.py"
+      ],
+      "wilson": [
+        "CHANGES.rst",
+        "src/click/_compat.py",
+        "src/click/core.py"
+      ],
+      "hot_files": [
+        "CHANGES.rst",
+        "src/click/core.py",
+        "requirements/dev.txt"
+      ]
+    },
+    {
+      "sha": "ac15816133ef12001ebf6d6aecb7a3cf14487761",
+      "hidden": "src/click/decorators.py",
+      "kind": "source",
+      "train_occurrences": 14,
+      "frequency_rank": 17,
+      "cochange": [
+        "CHANGES.rst",
+        "src/click/termui.py",
+        "src/click/_termui_impl.py"
+      ],
+      "wilson": [
+        "CHANGES.rst",
+        "src/click/termui.py",
+        "src/click/_termui_impl.py"
+      ],
+      "hot_files": [
+        "CHANGES.rst",
+        "src/click/core.py",
+        "src/click/types.py"
+      ]
+    },
+    {
+      "sha": "b5280c608574d867e5e76c8f295c99868f18d763",
+      "hidden": "requirements/typing.txt",
+      "kind": "other",
+      "train_occurrences": 10,
+      "frequency_rank": 2,
+      "cochange": [
+        "CHANGES.rst",
+        "requirements/typing.txt",
+        "src/click/termui.py"
+      ],
+      "wilson": [
+        "CHANGES.rst",
+        "tests/test_options.py",
+        "requirements/typing.txt"
+      ],
+      "hot_files": [
+        "CHANGES.rst",
+        "src/click/types.py",
+        "src/click/termui.py"
+      ]
+    },
+    {
+      "sha": "d17dbc2c0faee0017ea2c8d2260e72cb71848f2f",
+      "hidden": "src/click/__init__.py",
+      "kind": "source",
+      "train_occurrences": 14,
+      "frequency_rank": 5,
+      "cochange": [
+        "src/click/core.py",
+        "src/click/termui.py",
+        "tests/test_options.py"
+      ],
+      "wilson": [
+        "src/click/core.py",
+        "src/click/termui.py",
+        "tests/test_options.py"
+      ],
+      "hot_files": [
+        "src/click/core.py",
+        "requirements/dev.txt",
+        "src/click/types.py"
+      ]
+    },
+    {
+      "sha": "449d38f517845f39b0ffd4df64f90403933b0e0e",
+      "hidden": "tests/typing/typing_confirmation_option.py",
+      "kind": "tests",
+      "train_occurrences": 0,
+      "frequency_rank": null,
+      "cochange": [
+        ".github/workflows/tests.yaml",
+        "requirements/docs.txt",
+        "requirements/tests.txt"
+      ],
+      "wilson": [
+        ".github/workflows/tests.yaml",
+        "requirements/docs.txt",
+        "requirements/tests.txt"
+      ],
+      "hot_files": [
+        "src/click/core.py",
+        "src/click/types.py",
+        "src/click/termui.py"
+      ]
+    },
+    {
+      "sha": "56b15be8b843a26a8065c65f8a208eef7b7c05bc",
+      "hidden": "CHANGES.rst",
+      "kind": "docs",
+      "train_occurrences": 126,
+      "frequency_rank": 1,
+      "cochange": [
+        "CHANGES.rst"
+      ],
+      "wilson": [
+        "CHANGES.rst"
+      ],
+      "hot_files": [
+        "CHANGES.rst",
+        "src/click/core.py",
+        "requirements/dev.txt"
+      ]
+    },
+    {
+      "sha": "bb6a8727aa4aab62e5a388b15c4443fedf422622",
+      "hidden": "CHANGES.rst",
+      "kind": "docs",
+      "train_occurrences": 126,
+      "frequency_rank": 1,
+      "cochange": [
+        "CHANGES.rst"
+      ],
+      "wilson": [
+        "CHANGES.rst"
+      ],
+      "hot_files": [
+        "CHANGES.rst",
+        "src/click/core.py",
+        "requirements/dev.txt"
+      ]
+    },
+    {
+      "sha": "874ca2bc1c30d93a4ac6e36a15ed685eafe89097",
+      "hidden": "src/click/__init__.py",
+      "kind": "source",
+      "train_occurrences": 14,
+      "frequency_rank": 5,
+      "cochange": [
+        "src/click/core.py",
+        "src/click/termui.py",
+        "tests/test_options.py"
+      ],
+      "wilson": [
+        "src/click/core.py",
+        "src/click/termui.py",
+        "tests/test_options.py"
+      ],
+      "hot_files": [
+        "src/click/core.py",
+        "requirements/dev.txt",
+        "src/click/types.py"
+      ]
+    }
+  ]
+}
