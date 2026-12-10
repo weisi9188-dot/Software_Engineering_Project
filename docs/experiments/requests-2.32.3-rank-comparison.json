@@ -1,0 +1,535 @@
+{
+  "tip": "0e322af87745eff34caffe4df68456ebc20d9068",
+  "train_cutoff": "0e28c8f1dc1db297fb2ba5a953bee2097a554c38",
+  "train_limit": 300,
+  "test_span": 100,
+  "train_commits_counted": 299,
+  "test_non_merge_commits": 52,
+  "eligible": 24,
+  "top": 3,
+  "seed": 42,
+  "cochange_hits": 10,
+  "hot_file_hits": 3,
+  "wilson_hits": 9,
+  "by_kind": {
+    "source": {
+      "samples": 8,
+      "cochange": 4,
+      "wilson": 4,
+      "hot_files": 0
+    },
+    "tests": {
+      "samples": 3,
+      "cochange": 2,
+      "wilson": 2,
+      "hot_files": 0
+    },
+    "docs": {
+      "samples": 3,
+      "cochange": 2,
+      "wilson": 2,
+      "hot_files": 3
+    },
+    "other": {
+      "samples": 10,
+      "cochange": 2,
+      "wilson": 1,
+      "hot_files": 0
+    }
+  },
+  "empty_recommendations": 4,
+  "trials": [
+    {
+      "sha": "4d394574f5555a8ddcc38f707e0c9f57f55d9a3b",
+      "hidden": "requests/__version__.py",
+      "kind": "source",
+      "train_occurrences": 9,
+      "frequency_rank": 1,
+      "cochange": [
+        "requests/__version__.py",
+        "setup.py",
+        "README.md"
+      ],
+      "wilson": [
+        "requests/__version__.py",
+        "setup.py",
+        "README.md"
+      ],
+      "hot_files": [
+        "README.md",
+        "docs/user/advanced.rst",
+        "requests/utils.py"
+      ]
+    },
+    {
+      "sha": "c57f1f0ca10e61771b459c857182c23626607312",
+      "hidden": "setup.cfg",
+      "kind": "other",
+      "train_occurrences": 2,
+      "frequency_rank": 11,
+      "cochange": [
+        "HISTORY.md",
+        "requests/__version__.py",
+        "requests/compat.py"
+      ],
+      "wilson": [
+        "HISTORY.md",
+        "README.md",
+        "docs/community/faq.rst"
+      ],
+      "hot_files": [
+        "README.md",
+        "docs/user/advanced.rst",
+        "HISTORY.md"
+      ]
+    },
+    {
+      "sha": "2745db131a667a3d5457957cb3ed6adeb9b9949a",
+      "hidden": "tox.ini",
+      "kind": "other",
+      "train_occurrences": 4,
+      "frequency_rank": 7,
+      "cochange": [
+        "setup.py",
+        "HISTORY.md",
+        "README.md"
+      ],
+      "wilson": [
+        "setup.py",
+        "HISTORY.md",
+        "README.md"
+      ],
+      "hot_files": [
+        "README.md",
+        "docs/user/advanced.rst",
+        "HISTORY.md"
+      ]
+    },
+    {
+      "sha": "eb07385b025798baf921d3cb3b398c8794524fd9",
+      "hidden": ".github/workflows/run-tests.yml",
+      "kind": "other",
+      "train_occurrences": 9,
+      "frequency_rank": null,
+      "cochange": [],
+      "wilson": [],
+      "hot_files": [
+        "README.md",
+        "docs/user/advanced.rst",
+        "HISTORY.md"
+      ]
+    },
+    {
+      "sha": "61c324da43dd8b775d3930d76265538b3ca27bc1",
+      "hidden": "HISTORY.md",
+      "kind": "docs",
+      "train_occurrences": 19,
+      "frequency_rank": 1,
+      "cochange": [
+        "HISTORY.md",
+        "requests/__init__.py",
+        "setup.py"
+      ],
+      "wilson": [
+        "HISTORY.md",
+        "requests/__init__.py",
+        "setup.py"
+      ],
+      "hot_files": [
+        "README.md",
+        "docs/user/advanced.rst",
+        "HISTORY.md"
+      ]
+    },
+    {
+      "sha": "15585909c3dd3014e4083961c8a404709450151c",
+      "hidden": "tests/test_requests.py",
+      "kind": "tests",
+      "train_occurrences": 16,
+      "frequency_rank": null,
+      "cochange": [],
+      "wilson": [],
+      "hot_files": [
+        "README.md",
+        "docs/user/advanced.rst",
+        "HISTORY.md"
+      ]
+    },
+    {
+      "sha": "ec78348c4b6292b1a38008fa31e51f7b6b2252dc",
+      "hidden": ".github/workflows/lint.yml",
+      "kind": "other",
+      "train_occurrences": 1,
+      "frequency_rank": null,
+      "cochange": [],
+      "wilson": [],
+      "hot_files": [
+        "README.md",
+        "docs/user/advanced.rst",
+        "HISTORY.md"
+      ]
+    },
+    {
+      "sha": "7f694b79e114c06fac5ec06019cada5a61e5570f",
+      "hidden": "tests/test_requests.py",
+      "kind": "tests",
+      "train_occurrences": 16,
+      "frequency_rank": 1,
+      "cochange": [
+        "tests/test_requests.py",
+        "tests/test_utils.py",
+        "HISTORY.md"
+      ],
+      "wilson": [
+        "tests/test_requests.py",
+        "tests/test_utils.py",
+        "HISTORY.md"
+      ],
+      "hot_files": [
+        "README.md",
+        "docs/user/advanced.rst",
+        "HISTORY.md"
+      ]
+    },
+    {
+      "sha": "87d63de8739263bbe17034fba2285c79780da7e8",
+      "hidden": "requests/__version__.py",
+      "kind": "source",
+      "train_occurrences": 9,
+      "frequency_rank": 1,
+      "cochange": [
+        "requests/__version__.py",
+        "setup.py",
+        "README.md"
+      ],
+      "wilson": [
+        "requests/__version__.py",
+        "setup.py",
+        "README.md"
+      ],
+      "hot_files": [
+        "README.md",
+        "docs/user/advanced.rst",
+        "requests/utils.py"
+      ]
+    },
+    {
+      "sha": "2ad18e0e10e7d7ecd5384c378f25ec8821a10a29",
+      "hidden": "HISTORY.md",
+      "kind": "docs",
+      "train_occurrences": 19,
+      "frequency_rank": 1,
+      "cochange": [
+        "HISTORY.md",
+        "requests/compat.py",
+        "requests/models.py"
+      ],
+      "wilson": [
+        "HISTORY.md",
+        "README.md",
+        "docs/community/faq.rst"
+      ],
+      "hot_files": [
+        "README.md",
+        "docs/user/advanced.rst",
+        "HISTORY.md"
+      ]
+    },
+    {
+      "sha": "b639e66c816514e40604d46f0088fbceec1a5149",
+      "hidden": ".github/workflows/run-tests.yml",
+      "kind": "other",
+      "train_occurrences": 9,
+      "frequency_rank": 3,
+      "cochange": [
+        "HISTORY.md",
+        "requests/__init__.py",
+        ".github/workflows/run-tests.yml"
+      ],
+      "wilson": [
+        "HISTORY.md",
+        "requests/__init__.py",
+        "README.md"
+      ],
+      "hot_files": [
+        "README.md",
+        "docs/user/advanced.rst",
+        "HISTORY.md"
+      ]
+    },
+    {
+      "sha": "74ea7cf7a6a27a4eeb2ae24e162bcc942a6706d5",
+      "hidden": "requests/sessions.py",
+      "kind": "source",
+      "train_occurrences": 11,
+      "frequency_rank": 1,
+      "cochange": [
+        "requests/sessions.py",
+        "requests/models.py",
+        "HISTORY.md"
+      ],
+      "wilson": [
+        "requests/sessions.py",
+        "requests/models.py",
+        "HISTORY.md"
+      ],
+      "hot_files": [
+        "README.md",
+        "docs/user/advanced.rst",
+        "HISTORY.md"
+      ]
+    },
+    {
+      "sha": "147c8511ddbfa5e8f71bbf5c18ede0c4ceb3bba4",
+      "hidden": "requests/__version__.py",
+      "kind": "source",
+      "train_occurrences": 9,
+      "frequency_rank": 1,
+      "cochange": [
+        "requests/__version__.py",
+        "setup.py",
+        "README.md"
+      ],
+      "wilson": [
+        "requests/__version__.py",
+        "setup.py",
+        "README.md"
+      ],
+      "hot_files": [
+        "README.md",
+        "docs/user/advanced.rst",
+        "requests/utils.py"
+      ]
+    },
+    {
+      "sha": "6e5b15d542a4e85945fd72066bb6cecbc3a82191",
+      "hidden": "tests/test_requests.py",
+      "kind": "tests",
+      "train_occurrences": 16,
+      "frequency_rank": 1,
+      "cochange": [
+        "tests/test_requests.py",
+        "requests/utils.py"
+      ],
+      "wilson": [
+        "tests/test_requests.py",
+        "requests/utils.py"
+      ],
+      "hot_files": [
+        "README.md",
+        "docs/user/advanced.rst",
+        "HISTORY.md"
+      ]
+    },
+    {
+      "sha": "2c193bda0c50481d3bff4ef4d90203c578afa294",
+      "hidden": ".github/workflows/codeql-analysis.yml",
+      "kind": "other",
+      "train_occurrences": 3,
+      "frequency_rank": null,
+      "cochange": [
+        "setup.py",
+        "HISTORY.md",
+        "README.md"
+      ],
+      "wilson": [
+        "setup.py",
+        "HISTORY.md",
+        "README.md"
+      ],
+      "hot_files": [
+        "README.md",
+        "docs/user/advanced.rst",
+        "HISTORY.md"
+      ]
+    },
+    {
+      "sha": "8112fcc7beb15e1cdc66180c10a3290174866828",
+      "hidden": ".pre-commit-config.yaml",
+      "kind": "other",
+      "train_occurrences": 0,
+      "frequency_rank": null,
+      "cochange": [
+        "tests/test_lowlevel.py",
+        "tests/test_utils.py",
+        "HISTORY.md"
+      ],
+      "wilson": [
+        "tests/test_lowlevel.py",
+        "tests/test_utils.py",
+        "HISTORY.md"
+      ],
+      "hot_files": [
+        "README.md",
+        "docs/user/advanced.rst",
+        "HISTORY.md"
+      ]
+    },
+    {
+      "sha": "678fca84238e311ffba758d90879d4b870030498",
+      "hidden": ".github/workflows/run-tests.yml",
+      "kind": "other",
+      "train_occurrences": 9,
+      "frequency_rank": 1,
+      "cochange": [
+        ".github/workflows/run-tests.yml",
+        "Makefile"
+      ],
+      "wilson": [
+        ".github/workflows/run-tests.yml",
+        "Makefile"
+      ],
+      "hot_files": [
+        "README.md",
+        "docs/user/advanced.rst",
+        "HISTORY.md"
+      ]
+    },
+    {
+      "sha": "e9fa2e2da3076e4f55f18b3f4a169c7b3916b272",
+      "hidden": "tox.ini",
+      "kind": "other",
+      "train_occurrences": 4,
+      "frequency_rank": 6,
+      "cochange": [
+        "HISTORY.md",
+        "requests/__init__.py",
+        "README.md"
+      ],
+      "wilson": [
+        "HISTORY.md",
+        "requests/__init__.py",
+        "README.md"
+      ],
+      "hot_files": [
+        "README.md",
+        "docs/user/advanced.rst",
+        "HISTORY.md"
+      ]
+    },
+    {
+      "sha": "d63e94f552ebf77ccf45d97e5863ac46500fa2c7",
+      "hidden": "src/requests/__init__.py",
+      "kind": "source",
+      "train_occurrences": 0,
+      "frequency_rank": null,
+      "cochange": [
+        "requirements-dev.txt",
+        "HISTORY.md",
+        "requests/__init__.py"
+      ],
+      "wilson": [
+        "requirements-dev.txt",
+        "HISTORY.md",
+        "requests/__init__.py"
+      ],
+      "hot_files": [
+        "README.md",
+        "docs/user/advanced.rst",
+        "HISTORY.md"
+      ]
+    },
+    {
+      "sha": "005571d1180835eb5266a3fdbdbe8fdae57d90c2",
+      "hidden": "requirements-dev.txt",
+      "kind": "other",
+      "train_occurrences": 6,
+      "frequency_rank": null,
+      "cochange": [
+        "requests/utils.py",
+        "requests/sessions.py",
+        "requests/models.py"
+      ],
+      "wilson": [
+        "requests/utils.py",
+        "requests/sessions.py",
+        "requests/models.py"
+      ],
+      "hot_files": [
+        "README.md",
+        "docs/user/advanced.rst",
+        "HISTORY.md"
+      ]
+    },
+    {
+      "sha": "d6ebc4a2f1f68b7e355fb7e4dd5ffc0845547f9f",
+      "hidden": "src/requests/__version__.py",
+      "kind": "source",
+      "train_occurrences": 0,
+      "frequency_rank": null,
+      "cochange": [
+        "requests/__version__.py",
+        "setup.py",
+        "README.md"
+      ],
+      "wilson": [
+        "requests/__version__.py",
+        "setup.py",
+        "README.md"
+      ],
+      "hot_files": [
+        "README.md",
+        "docs/user/advanced.rst",
+        "requests/utils.py"
+      ]
+    },
+    {
+      "sha": "970e8cec988421bd43da57350723b05c8ce8dc7e",
+      "hidden": "src/requests/__version__.py",
+      "kind": "source",
+      "train_occurrences": 0,
+      "frequency_rank": null,
+      "cochange": [
+        "requests/__version__.py",
+        "setup.py",
+        "README.md"
+      ],
+      "wilson": [
+        "requests/__version__.py",
+        "setup.py",
+        "README.md"
+      ],
+      "hot_files": [
+        "README.md",
+        "docs/user/advanced.rst",
+        "requests/utils.py"
+      ]
+    },
+    {
+      "sha": "88dce9d854797c05d0ff296b70e0430535ef8aaf",
+      "hidden": "HISTORY.md",
+      "kind": "docs",
+      "train_occurrences": 19,
+      "frequency_rank": null,
+      "cochange": [],
+      "wilson": [],
+      "hot_files": [
+        "README.md",
+        "docs/user/advanced.rst",
+        "HISTORY.md"
+      ]
+    },
+    {
+      "sha": "0e322af87745eff34caffe4df68456ebc20d9068",
+      "hidden": "src/requests/__version__.py",
+      "kind": "source",
+      "train_occurrences": 0,
+      "frequency_rank": null,
+      "cochange": [
+        "requests/__version__.py",
+        "setup.py",
+        "README.md"
+      ],
+      "wilson": [
+        "requests/__version__.py",
+        "setup.py",
+        "README.md"
+      ],
+      "hot_files": [
+        "README.md",
+        "docs/user/advanced.rst",
+        "requests/utils.py"
+      ]
+    }
+  ]
+}

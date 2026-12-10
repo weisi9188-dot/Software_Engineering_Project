@@ -13,8 +13,8 @@ from pathlib import Path
 from typing import Iterable
 
 
-from .history import collect_git_history
-from .recommend import display, recommend
+from .history import collect_git_history, resolve
+from .recommend import display, for_revision, recommend
 
 
 def calculate_cochanges(
@@ -108,6 +108,7 @@ def main() -> None:
     query.add_argument("--file", help="查询单个源文件")
     query.add_argument("--pr-files", nargs="+", metavar="PATH", help="本次 PR 修改的全部路径")
     parser.add_argument("--ref", help="固定本地仓库的历史版本，例如 PR 的目标分支 SHA")
+    parser.add_argument("--head", help="本地 PR 的源版本，用于核对候选路径。默认使用 --ref 或 HEAD")
     parser.add_argument("--github-repo", help="用于生成提交证据链接的 owner/name")
     parser.add_argument("--top", type=int, default=5, help="PR 候选文件数")
     parser.add_argument("--min-score", type=float, default=0, help="PR 候选最低关联比例")
@@ -117,12 +118,13 @@ def main() -> None:
     args = parser.parse_args()
 
     if args.input:
-        if args.ref:
-            parser.error("--ref 只适用于 --repo")
+        if args.ref or args.head:
+            parser.error("--ref 和 --head 只适用于 --repo")
         payload = json.loads(Path(args.input).read_text(encoding="utf-8"))
         commits = payload["commits"]
     else:
-        commits = collect_git_history(args.repo, limit=args.limit, ref=args.ref or "HEAD")
+        base = resolve(args.repo, args.ref or "HEAD")
+        commits = collect_git_history(args.repo, limit=args.limit, ref=base)
 
     result = calculate_cochanges(
         commits,
@@ -131,8 +133,10 @@ def main() -> None:
     )
     print(f"有效提交：{result['accepted_commits']}；过滤大提交：{result['skipped_large_commits']}")
     if args.pr_files:
-        display(recommend(result, args.pr_files, top=args.top, min_score=args.min_score,
-                          min_support=args.min_support), args.github_repo)
+        opts = dict(top=args.top, min_score=args.min_score, min_support=args.min_support)
+        report = (for_revision(result, args.pr_files, args.repo, args.head or base, **opts)
+                  if args.repo else recommend(result, args.pr_files, **opts))
+        display(report, args.github_repo)
         return
     print(f"目标文件：{args.file}；历史修改次数：{result['file_counts'].get(args.file, 0)}")
     recommendations = related_to(result, args.file)
