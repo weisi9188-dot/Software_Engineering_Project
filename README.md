@@ -20,7 +20,7 @@ ChangeScope 面向多人 GitHub 协作场景：分析仓库历史提交与 Pull 
 | 需求追溯矩阵 | [docs/requirements/requirements-traceability.md](docs/requirements/requirements-traceability.md) | 初版 |
 | 分析建模草稿 | [docs/analysis-modeling.md](docs/analysis-modeling.md) | 类图 / 状态图 / 顺序图初稿 |
 | 需求变更通道 | [.github/ISSUE_TEMPLATE/change_request.yml](.github/ISSUE_TEMPLATE/change_request.yml) + [变更记录](docs/requirements/change-log.md) | 已建立 |
-| 文件共变更原型 | [prototype/cochange.py](prototype/cochange.py) + [tests/](tests/) | 最小可运行实验，5 个单元测试 |
+| PR 文件核查原型 | [演示命令和架构](prototype/README.md) · [测试](tests/) · [公开仓库实验](docs/experiments/file-recommendations.md) | 支持本地 Git 增量采集、快照、整条 PR 的关联建议和离线报告 |
 
 > **证据边界：** 当前需求来自设计方案与组内选题讨论，尚不能声称已完成外部真实用户访谈。任何“用户验证”结论都必须有对应的访谈记录链接，不得补写或编造。
 
@@ -55,9 +55,10 @@ ChangeScope 面向多人 GitHub 协作场景：分析仓库历史提交与 Pull 
 ```bash
 python -m unittest discover -s tests -v
 python -m prototype.cochange --input examples/sample_git_history.json --file src/auth.py --min-support 2
+python -m prototype.cochange --input examples/sample_git_history.json --pr-files src/auth.py src/permissions.py
 ```
 
-`examples/sample_git_history.json` 为虚构测试数据，不能作为调研证据或真实效果。
+`examples/sample_git_history.json` 为虚构测试数据。用已合并 PR 的真实版本演示同步、分析和读报告，请见[原型使用说明](prototype/README.md)。本地文件建议已可运行，网页版、GitHub OAuth 和综合风险评估仍待实现。
 
 ## 协作流程
 

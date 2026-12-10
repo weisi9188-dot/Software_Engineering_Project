@@ -1,7 +1,7 @@
 # ChangeScope 分析建模草稿
 
 > **状态：DRAFT / 待组员评审。** 本文对应第 4 课“把文字需求画成图”的课前准备，覆盖类图、状态图和顺序图初稿。
-> 图形基于 SRS 0.9 候选稿与 `models/` 中的用例模型，**不代表已经实现或测试通过**。
+> 本轮按 SRS v1.0 修订 UC06 的四项输入、任务失败和报告过期规则。图中包含完整系统的设计目标，仍待同伴评审。
 > 独立图源：`models/class/class-diagram.mmd`、`models/state/*.mmd`、`models/sequence/*.mmd`；正文与图源需同步修改。
 
 ## 0. 建模范围
@@ -21,7 +21,6 @@
 
 ```mermaid
 classDiagram
-    %% C01 用户信息
     class User {
         +String userId
         +String githubLogin
@@ -29,20 +28,17 @@ classDiagram
         +login() bool
         +hasRole(projectId, role) bool
     }
-    %% C02 分析项目
     class Project {
         +String projectId
         +String name
         +addRepository(repoId) bool
     }
-    %% C03 用户与项目的成员关系及角色
     class ProjectMembership {
         +String userId
         +String projectId
         +String role
         +checkPermission(action) bool
     }
-    %% C04 Git 仓库
     class Repository {
         +String repoId
         +String fullName
@@ -50,34 +46,30 @@ classDiagram
         +DateTime lastSyncedAt
         +syncHistory() AnalysisJob
     }
-    %% C05 PR 信息
     class PullRequest {
         +String repoId
         +int number
         +String headSha
+        +String baseSha
         +String state
-        +isOutdated(sha) bool
+        +isOutdated(headSha, baseSha) bool
     }
-    %% C06 Git 提交
     class Commit {
         +String sha
         +DateTime committedAt
         +bool isMerge
     }
-    %% C07 文件变更
     class ChangedFile {
         +String path
         +String changeType
         +int additions
         +int deletions
     }
-    %% C08 文件历史修改信息
     class FileHistory {
         +String path
         +int commitCount
         +DateTime lastModifiedAt
     }
-    %% C09 文件共变更关联
     class CoChangeRelation {
         +String fileA
         +String fileB
@@ -86,25 +78,28 @@ classDiagram
         +double strength
         +isAboveThreshold(minSupport) bool
     }
-    %% C10 分析任务
     class AnalysisJob {
         +String jobId
         +String status
+        +String headSha
+        +String baseSha
         +String snapshotId
+        +String ruleVersionId
         +start()
         +finish()
         +fail(reason)
     }
-    %% C11 风险评估结果
     class RiskAssessment {
         +String assessmentId
         +String headSha
+        +String baseSha
+        +String snapshotId
+        +String ruleVersionId
         +double score
         +String level
         +DateTime createdAt
         +isStale() bool
     }
-    %% C12 风险因素及贡献
     class RiskFactor {
         +String factorType
         +double rawValue
@@ -112,13 +107,11 @@ classDiagram
         +double weight
         +double contribution
     }
-    %% C13 风险规则配置
     class RiskRuleSet {
         +String ruleSetId
         +String projectId
         +String name
     }
-    %% C14 规则版本
     class RuleVersion {
         +String versionId
         +double weightScale
@@ -128,28 +121,24 @@ classDiagram
         +DateTime createdAt
         +validateWeights() bool
     }
-    %% C15 审查员历史经验信息
     class ReviewerProfile {
         +String userId
         +Map fileExperience
         +int recentReviewCount
         +int currentLoad
     }
-    %% C16 审查员推荐结果
     class ReviewerRecommendation {
         +String recommendationId
         +double matchScore
         +int rank
         +String reason
     }
-    %% C17 风险提示反馈
     class RiskFeedback {
         +String feedbackId
         +String verdict
         +String comment
         +DateTime createdAt
     }
-    %% C18 风险模型评价报告
     class EvaluationReport {
         +String reportId
         +String period
@@ -170,7 +159,7 @@ classDiagram
     PullRequest "1" --> "*" AnalysisJob : 触发
     PullRequest "1" --> "*" RiskAssessment : 生成
     FileHistory "1" --> "*" CoChangeRelation : 形成
-    AnalysisJob "1" --> "1" RiskAssessment : 产出
+    AnalysisJob "1" --> "0..1" RiskAssessment : 成功时产出
     RiskAssessment "1" --> "*" RiskFactor : 由…组成
     RiskAssessment "*" --> "1" RuleVersion : 使用规则
     RiskRuleSet "1" --> "*" RuleVersion : 版本化
@@ -183,7 +172,7 @@ classDiagram
 **建模说明**
 
 - `CoChangeRelation` 的 `strength` 按 `N(A,B)/N(A)` 计算，有方向性，因此保留 `fileA`/`fileB` 的顺序。
-- `RiskAssessment` 必须同时绑定 `headSha`、历史快照与规则版本，三者任一变化都可能使其过期。
+- 每份风险报告固定记录 head SHA、base SHA、历史快照 ID 和规则版本 ID。一项任务成功时产出一份报告，失败或执行中时可以没有报告。
 - `Commit` 与 `ChangedFile` 的聚合关系支持追溯“某条关联来自哪些历史提交”。
 - 类图只表达分析领域，不含 GitHub 原生审批、评论等对象，避免与外部系统职责重叠。
 
@@ -209,23 +198,19 @@ stateDiagram-v2
     state "待执行" as Pending
     state "执行中" as Running
     state "成功" as Succeeded
-    state "失败" as Failed
-    state "已过期" as Stale
+    state "失败，可重试" as Failed
     state "已放弃" as Aborted
-
-    [*] --> Pending : 用户发起分析
-    Pending --> Running : 固定 head SHA / 快照 / 规则版本
-    Running --> Succeeded : 计算并保存结果
-    Running --> Failed : API 限流 / 数据不足 / 异常
-    Failed --> Running : 人工重试（幂等）
-    Failed --> Aborted : 放弃本次分析
-    Succeeded --> Stale : PR head SHA 变化
-    Stale --> Running : 对新版本重新分析
+    [*] --> Pending : 为固定输入创建任务
+    Pending --> Running : 启动
+    Running --> Succeeded : 报告与任务状态一起保存
+    Running --> Failed : 采集或计算失败，记录原因
+    Failed --> Pending : 相同输入重试
+    Failed --> Aborted : 放弃
     Succeeded --> [*]
     Aborted --> [*]
 ```
 
-**约束：** 同一 `(PR, headSha, snapshotId, ruleVersionId)` 重复发起时复用已有任务，不重复计入；失败不得生成“成功”记录。
+同一项目、仓库、PR 和同一组 `(headSha, baseSha, snapshotId, ruleVersionId)` 复用任务。原输入失败后可以重试。输入变化时新建任务，已完成任务的执行状态不受影响。
 
 ### 2.2 风险评估结果 `RiskAssessment`
 
@@ -234,16 +219,15 @@ stateDiagram-v2
     state "当前有效" as Current
     state "已过期" as Stale
     state "已失效" as Invalid
-
-    [*] --> Current : 生成时绑定 PR head SHA 与规则版本
-    Current --> Stale : PR 出现新提交
-    Stale --> Current : 对新 head SHA 重新分析
-    Current --> Invalid : 规则版本禁用或仓库授权撤销
-    Stale --> Invalid : 规则版本禁用或仓库授权撤销
+    [*] --> Current : 保存时 head SHA 与 base SHA 均未变
+    [*] --> Stale : 计算期间 head SHA 或 base SHA 已变
+    Current --> Stale : head SHA 或 base SHA 变化
+    Current --> Invalid : 规则版本禁用或仓库撤权
+    Stale --> Invalid : 规则版本禁用或仓库撤权
     Invalid --> [*]
 ```
 
-**约束：** 过期结果可以查看，但界面必须标注“基于旧版本 / 已过期”，不能作为当前结论展示。
+有权限的用户可以查看标为“已过期”的旧报告。重新分析会保存一份新报告，旧报告继续保留。撤销仓库授权后禁止读取其报告。
 
 ## 3. 顺序图
 
@@ -253,29 +237,45 @@ stateDiagram-v2
 sequenceDiagram
     actor Dev as 开发人员
     participant UI as 前端
-    participant API as 后端 API
+    participant API as 分析服务
     participant Auth as 权限校验
-    participant GH as GitHub API
-    participant Engine as 分析引擎
+    participant GH as GitHub
     participant DB as 数据库
-
-    Dev->>UI: 选择 PR 并点击“发起分析”
-    UI->>API: POST /prs/{id}/analysis
-    API->>Auth: 校验项目分析权限
-    alt 无权限
-        Auth-->>API: 403
-        API-->>UI: 拒绝并提示
-    else 有权限
-        API->>GH: 获取 head SHA 与变更文件
-        GH-->>API: PR 元数据
-        API->>DB: 读取历史快照与有效规则版本
-        DB-->>API: snapshotId / ruleVersionId
-        API->>Engine: 计算风险分数与因素贡献
-        Engine-->>API: score / factors
-        API->>DB: 保存 AnalysisJob 与 RiskAssessment
-        API-->>UI: 返回报告（绑定 SHA / 快照 / 规则版本）
+    participant Engine as 评分引擎
+    Dev->>UI: 选择 PR 并发起分析
+    UI->>API: 请求分析
+    API->>Auth: 检查项目分析权限
+    alt 未授权
+        API-->>UI: 拒绝访问
+    else 已授权
+        API->>GH: 获取 head SHA、base SHA 和对应变更
+        API->>DB: 查询历史快照和有效规则
+        alt 无法固定输入或无可用索引
+            API->>DB: 记录准备失败原因与可重试状态，不生成报告
+            API-->>UI: 说明原因，提示初始化或重试
+        else 输入齐备
+            API->>DB: 按 PR 和四项输入查找或创建任务
+            alt 已有成功报告或任务执行中
+                API-->>UI: 返回已有报告或任务状态
+            else 新任务或重试失败任务
+                API->>Engine: 用固定输入计算分数与因素贡献
+                alt 采集或计算失败
+                    API->>DB: 记录失败原因，保留任务且无报告
+                    API-->>UI: 展示失败和重试入口
+                else 计算成功
+                    API->>GH: 再次核对当前 head SHA 和 base SHA
+                    alt 核对成功
+                        API->>DB: 保存不可覆盖的新报告并标记任务成功
+                        API-->>UI: 任一 SHA 已变则显示历史报告并提示重新分析
+                    else 暂时无法核对
+                        API->>DB: 记录可重试失败
+                        API-->>UI: 显示失败原因
+                    end
+                end
+            end
+        end
     end
-    Note over Dev,DB: PR 更新后，旧报告标记为已过期
+    Note over API,DB: 四项输入为 head SHA、base SHA、历史快照 ID 和规则版本 ID
 ```
 
 ### 3.2 UC09 查询历史关联文件
@@ -347,7 +347,7 @@ sequenceDiagram
 | 顺序图 UC09 | FR-09、FR-10 | US09、US10 | UC09、UC10 | `TC-UC09-01`—`04` |
 | 顺序图 UC19 | FR-19、FR-20 | US19、US20 | UC19、UC20 | `TC-UC19-01`—`04` |
 
-完整映射见 [requirements-traceability.md](requirements-traceability.md)。
+完整映射见[需求追溯矩阵](requirements/requirements-traceability.md)。本地文件核查原型已验证固定输入复用、仅 base 变化时标记旧报告以及重新分析保留旧记录。综合风险评分和在线权限流程仍待实现。
 
 ## 5. 待确认问题
 
