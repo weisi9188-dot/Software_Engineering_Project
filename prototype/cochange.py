@@ -10,38 +10,11 @@ from collections import Counter
 from itertools import combinations
 import json
 from pathlib import Path
-import subprocess
 from typing import Iterable
 
 
-def collect_git_history(repo: str | Path, *, limit: int = 300) -> list[dict]:
-    """从本地 Git 仓库读取最近若干次非 merge 提交及文件列表。
-
-    不上传任何信息、不要求 GitHub token。
-    局限：当前不处理文件重命名链，保留 Git 展示的路径。
-    """
-    command = [
-        "git", "-C", str(repo), "log", "--no-merges",
-        f"-n{limit}", "--format=__CHANGE_SCOPE_COMMIT__%H",
-        "--name-only", "--diff-filter=ACMR",
-    ]
-    completed = subprocess.run(
-        command, check=True, capture_output=True, text=True, encoding="utf-8"
-    )
-    commits: list[dict] = []
-    current: dict | None = None
-
-    for raw_line in completed.stdout.splitlines():
-        line = raw_line.strip()
-        if line.startswith("__CHANGE_SCOPE_COMMIT__"):
-            if current is not None:
-                commits.append(current)
-            current = {"sha": line.removeprefix("__CHANGE_SCOPE_COMMIT__"), "files": []}
-        elif current is not None and line:
-            current["files"].append(line)
-    if current is not None:
-        commits.append(current)
-    return commits
+from .history import collect_git_history
+from .recommend import display, recommend
 
 
 def calculate_cochanges(
@@ -62,14 +35,28 @@ def calculate_cochanges(
     file_counts: Counter[str] = Counter()
     pair_counts: Counter[tuple[str, str]] = Counter()
     witnesses: dict[tuple[str, str], list[str]] = {}
+    seen: dict[str, tuple[str, ...]] = {}
+    commit_times: dict[str, int] = {}
     skipped_large = 0
     accepted = 0
 
     for index, commit in enumerate(commits):
-        files = commit.get("files", [])
-        if not isinstance(files, list):
-            raise ValueError(f"第 {index + 1} 条提交的 files 不是列表")
-        distinct = sorted({f for f in files if isinstance(f, str) and f})
+        if not isinstance(commit, dict):
+            raise ValueError(f"Record {index + 1} must be an object")
+        sha = commit.get("sha")
+        if not isinstance(sha, str) or not sha.strip() or sha != sha.strip():
+            raise ValueError(f"Record {index + 1} requires a stable SHA")
+        files = commit.get("files")
+        if not isinstance(files, list) or any(not isinstance(f, str) or not f for f in files):
+            raise ValueError(f"Invalid files for {sha}")
+        distinct = tuple(sorted(set(files)))
+        if sha in seen:
+            if seen[sha] != distinct:
+                raise ValueError(f"Conflicting file lists for SHA {sha}")
+            continue
+        seen[sha] = distinct
+        if "time" in commit:
+            commit_times[sha] = int(commit["time"])
         if len(distinct) > max_files_per_commit:
             skipped_large += 1
             continue
@@ -78,7 +65,6 @@ def calculate_cochanges(
 
         accepted += 1
         file_counts.update(distinct)
-        sha = str(commit.get("sha") or f"local-{index + 1}")
 
         for left, right in combinations(distinct, 2):
             pair_counts[(left, right)] += 1
@@ -102,6 +88,7 @@ def calculate_cochanges(
         "accepted_commits": accepted,
         "skipped_large_commits": skipped_large,
         "file_counts": dict(file_counts),
+        "commit_times": commit_times,
         "relations": directed,
     }
 
@@ -117,17 +104,25 @@ def main() -> None:
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument("--input", help="JSON 提交历史文件（人工构造的示例也可）")
     group.add_argument("--repo", help="本地 Git 仓库路径")
-    parser.add_argument("--file", required=True, help="要查询的文件路径")
+    query = parser.add_mutually_exclusive_group(required=True)
+    query.add_argument("--file", help="查询单个源文件")
+    query.add_argument("--pr-files", nargs="+", metavar="PATH", help="本次 PR 修改的全部路径")
+    parser.add_argument("--ref", help="固定本地仓库的历史版本，例如 PR 的目标分支 SHA")
+    parser.add_argument("--github-repo", help="用于生成提交证据链接的 owner/name")
+    parser.add_argument("--top", type=int, default=5, help="PR 候选文件数")
+    parser.add_argument("--min-score", type=float, default=0, help="PR 候选最低关联比例")
     parser.add_argument("--limit", type=int, default=300, help="读取的 Git 提交数")
     parser.add_argument("--min-support", type=int, default=2)
     parser.add_argument("--max-files-per-commit", type=int, default=30)
     args = parser.parse_args()
 
     if args.input:
+        if args.ref:
+            parser.error("--ref 只适用于 --repo")
         payload = json.loads(Path(args.input).read_text(encoding="utf-8"))
         commits = payload["commits"]
     else:
-        commits = collect_git_history(args.repo, limit=args.limit)
+        commits = collect_git_history(args.repo, limit=args.limit, ref=args.ref or "HEAD")
 
     result = calculate_cochanges(
         commits,
@@ -135,6 +130,10 @@ def main() -> None:
         min_support=args.min_support,
     )
     print(f"有效提交：{result['accepted_commits']}；过滤大提交：{result['skipped_large_commits']}")
+    if args.pr_files:
+        display(recommend(result, args.pr_files, top=args.top, min_score=args.min_score,
+                          min_support=args.min_support), args.github_repo)
+        return
     print(f"目标文件：{args.file}；历史修改次数：{result['file_counts'].get(args.file, 0)}")
     recommendations = related_to(result, args.file)
     if not recommendations:
