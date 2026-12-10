@@ -145,7 +145,7 @@ ChangeScope 不直接决定 PR 是否能够合并，也不替代 GitHub 的审�
 | C14 | RuleVersion | 规则版本 |
 | C15 | ReviewerProfile | 审查员历史经验信息 |
 | C16 | ReviewerRecommendation | 审查员推荐结果 |
-| C17 | RiskFeedback | 风险提示反馈 |
+| C17 | RiskFeedback | 记录整份风险提示反馈（UC16）或逐文件核查（UC17）。文件核查绑定报告、候选路径、操作者、结论与时间，保留改判历史。 |
 | C18 | EvaluationReport | 风险模型评价报告 |
 
 ### 5.1 核心分析类关系示意
