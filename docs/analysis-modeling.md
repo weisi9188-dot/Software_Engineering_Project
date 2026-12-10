@@ -209,23 +209,19 @@ stateDiagram-v2
     state "待执行" as Pending
     state "执行中" as Running
     state "成功" as Succeeded
-    state "失败" as Failed
-    state "已过期" as Stale
+    state "失败，可重试" as Failed
     state "已放弃" as Aborted
-
-    [*] --> Pending : 用户发起分析
-    Pending --> Running : 固定 head SHA / 快照 / 规则版本
-    Running --> Succeeded : 计算并保存结果
-    Running --> Failed : API 限流 / 数据不足 / 异常
-    Failed --> Running : 人工重试（幂等）
-    Failed --> Aborted : 放弃本次分析
-    Succeeded --> Stale : PR head SHA 变化
-    Stale --> Running : 对新版本重新分析
+    [*] --> Pending : 为固定输入创建任务
+    Pending --> Running : 启动
+    Running --> Succeeded : 报告与任务状态一起保存
+    Running --> Failed : 采集或计算失败，记录原因
+    Failed --> Pending : 相同输入重试
+    Failed --> Aborted : 放弃
     Succeeded --> [*]
     Aborted --> [*]
 ```
 
-**约束：** 同一 `(PR, headSha, snapshotId, ruleVersionId)` 重复发起时复用已有任务，不重复计入；失败不得生成“成功”记录。
+同一项目、仓库、PR 和同一组 `(headSha, baseSha, snapshotId, ruleVersionId)` 复用任务。原输入失败后可以重试。输入变化时新建任务，已完成任务的执行状态不受影响。
 
 ### 2.2 风险评估结果 `RiskAssessment`
 
