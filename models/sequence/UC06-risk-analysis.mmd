@@ -16,6 +16,7 @@ sequenceDiagram
         API->>GH: 获取 head SHA、base SHA 和对应变更
         API->>DB: 查询历史快照和有效规则
         alt 无法固定输入或无可用索引
+            API->>DB: 记录准备失败原因与可重试状态，不生成报告
             API-->>UI: 说明原因，提示初始化或重试
         else 输入齐备
             API->>DB: 按 PR 和四项输入查找或创建任务
