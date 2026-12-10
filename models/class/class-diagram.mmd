@@ -30,8 +30,9 @@ classDiagram
         +String repoId
         +int number
         +String headSha
+        +String baseSha
         +String state
-        +isOutdated(sha) bool
+        +isOutdated(headSha, baseSha) bool
     }
     class Commit {
         +String sha
@@ -60,7 +61,10 @@ classDiagram
     class AnalysisJob {
         +String jobId
         +String status
+        +String headSha
+        +String baseSha
         +String snapshotId
+        +String ruleVersionId
         +start()
         +finish()
         +fail(reason)
@@ -68,6 +72,9 @@ classDiagram
     class RiskAssessment {
         +String assessmentId
         +String headSha
+        +String baseSha
+        +String snapshotId
+        +String ruleVersionId
         +double score
         +String level
         +DateTime createdAt
@@ -132,7 +139,7 @@ classDiagram
     PullRequest "1" --> "*" AnalysisJob : 触发
     PullRequest "1" --> "*" RiskAssessment : 生成
     FileHistory "1" --> "*" CoChangeRelation : 形成
-    AnalysisJob "1" --> "1" RiskAssessment : 产出
+    AnalysisJob "1" --> "0..1" RiskAssessment : 成功时产出
     RiskAssessment "1" --> "*" RiskFactor : 由…组成
     RiskAssessment "*" --> "1" RuleVersion : 使用规则
     RiskRuleSet "1" --> "*" RuleVersion : 版本化
