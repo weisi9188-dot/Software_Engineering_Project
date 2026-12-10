@@ -23,6 +23,28 @@ def collect_git_history(repo: str | Path, *, limit: int = 300, ref: str = "HEAD"
     raw = git(repo, "log", "--no-merges", "--no-color", "--no-ext-diff",
               f"-n{limit}", "--format=%x00%H %ct", "--name-only", "-z",
               "--diff-filter=ACMR", tip, "--")
+    return parse_history(raw)
+
+
+def history_window(repo: str | Path, tip: str, limit: int) -> list[str]:
+    if limit < 1:
+        raise ValueError("提交窗口必须为正数")
+    return git(repo, "log", "--no-merges", f"-n{limit}", "--format=%H",
+               "--diff-filter=ACMR", tip, "--").decode("ascii").splitlines()
+
+
+def read_commits(repo: str | Path, shas: list[str]) -> list[dict]:
+    if not shas:
+        return []
+    raw = subprocess.run(["git", "-C", str(repo), "log", "--no-walk=unsorted",
+                          "--format=%x00%H %ct", "--name-only", "-z", "--no-color",
+                          "--no-ext-diff", "--diff-filter=ACMR", "--stdin"],
+                         input="\n".join(shas).encode("ascii") + b"\n",
+                         capture_output=True, check=True).stdout
+    return parse_history(raw)
+
+
+def parse_history(raw: bytes) -> list[dict]:
     if not raw:
         return []
     commits = []
