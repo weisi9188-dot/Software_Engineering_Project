@@ -1,7 +1,7 @@
 # ChangeScope 分析建模草稿
 
 > **状态：DRAFT / 待组员评审。** 本文对应第 4 课“把文字需求画成图”的课前准备，覆盖类图、状态图和顺序图初稿。
-> 图形基于 SRS 0.9 候选稿与 `models/` 中的用例模型，**不代表已经实现或测试通过**。
+> 本轮按 SRS v1.0 修订 UC06 的四项输入、任务失败和报告过期规则。图中包含完整系统的设计目标，仍待同伴评审。
 > 独立图源：`models/class/class-diagram.mmd`、`models/state/*.mmd`、`models/sequence/*.mmd`；正文与图源需同步修改。
 
 ## 0. 建模范围
@@ -253,29 +253,45 @@ stateDiagram-v2
 sequenceDiagram
     actor Dev as 开发人员
     participant UI as 前端
-    participant API as 后端 API
+    participant API as 分析服务
     participant Auth as 权限校验
-    participant GH as GitHub API
-    participant Engine as 分析引擎
+    participant GH as GitHub
     participant DB as 数据库
-
-    Dev->>UI: 选择 PR 并点击“发起分析”
-    UI->>API: POST /prs/{id}/analysis
-    API->>Auth: 校验项目分析权限
-    alt 无权限
-        Auth-->>API: 403
-        API-->>UI: 拒绝并提示
-    else 有权限
-        API->>GH: 获取 head SHA 与变更文件
-        GH-->>API: PR 元数据
-        API->>DB: 读取历史快照与有效规则版本
-        DB-->>API: snapshotId / ruleVersionId
-        API->>Engine: 计算风险分数与因素贡献
-        Engine-->>API: score / factors
-        API->>DB: 保存 AnalysisJob 与 RiskAssessment
-        API-->>UI: 返回报告（绑定 SHA / 快照 / 规则版本）
+    participant Engine as 评分引擎
+    Dev->>UI: 选择 PR 并发起分析
+    UI->>API: 请求分析
+    API->>Auth: 检查项目分析权限
+    alt 未授权
+        API-->>UI: 拒绝访问
+    else 已授权
+        API->>GH: 获取 head SHA、base SHA 和对应变更
+        API->>DB: 查询历史快照和有效规则
+        alt 无法固定输入或无可用索引
+            API->>DB: 记录准备失败原因与可重试状态，不生成报告
+            API-->>UI: 说明原因，提示初始化或重试
+        else 输入齐备
+            API->>DB: 按 PR 和四项输入查找或创建任务
+            alt 已有成功报告或任务执行中
+                API-->>UI: 返回已有报告或任务状态
+            else 新任务或重试失败任务
+                API->>Engine: 用固定输入计算分数与因素贡献
+                alt 采集或计算失败
+                    API->>DB: 记录失败原因，保留任务且无报告
+                    API-->>UI: 展示失败和重试入口
+                else 计算成功
+                    API->>GH: 再次核对当前 head SHA 和 base SHA
+                    alt 核对成功
+                        API->>DB: 保存不可覆盖的新报告并标记任务成功
+                        API-->>UI: 任一 SHA 已变则显示历史报告并提示重新分析
+                    else 暂时无法核对
+                        API->>DB: 记录可重试失败
+                        API-->>UI: 显示失败原因
+                    end
+                end
+            end
+        end
     end
-    Note over Dev,DB: PR 更新后，旧报告标记为已过期
+    Note over API,DB: 四项输入为 head SHA、base SHA、历史快照 ID 和规则版本 ID
 ```
 
 ### 3.2 UC09 查询历史关联文件
@@ -347,7 +363,7 @@ sequenceDiagram
 | 顺序图 UC09 | FR-09、FR-10 | US09、US10 | UC09、UC10 | `TC-UC09-01`—`04` |
 | 顺序图 UC19 | FR-19、FR-20 | US19、US20 | UC19、UC20 | `TC-UC19-01`—`04` |
 
-完整映射见 [requirements-traceability.md](requirements-traceability.md)。
+完整映射见[需求追溯矩阵](requirements/requirements-traceability.md)。本地文件核查原型已验证固定输入复用、仅 base 变化时标记旧报告以及重新分析保留旧记录。综合风险评分和在线权限流程仍待实现。
 
 ## 5. 待确认问题
 
