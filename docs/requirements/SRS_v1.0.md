@@ -230,16 +230,16 @@ flowchart LR
 >
 > **用例粒度（评审确认）：** UC03 初始化与 UC04 增量同步的触发条件、幂等与水位要求不同，保持独立；UC07/UC08、UC14/UC15 分别是“总览/明细”“推荐/依据”，服务不同用户目标，保留为独立用例，不合并。
 
-### 7.1 分析建模（初稿）
+### 7.1 分析建模
 
-需求进入设计前，先形成类图、状态图与顺序图草稿，用于验证职责划分和关键交互：
+分析模型用于核对领域职责划分和关键交互。
 
-- 分析建模说明：[docs/analysis-modeling.md](../analysis-modeling.md)
+- 分析建模说明：[分析建模 v1.0](../analysis-modeling.md)
 - 类图（18 个分析类 C01—C18）：`models/class/class-diagram.mmd`
 - 状态图：`models/state/analysis-job.mmd`、`models/state/risk-assessment.mmd`
 - 顺序图：`models/sequence/UC06-risk-analysis.mmd`、`UC09-cochange-query.mmd`、`UC19-rule-config.mmd`
 
-当前为初稿，尚未覆盖全部 22 个用例的交互细节，需在后续迭代补全并接受评审。
+UC06、UC09、UC19 已给出专门的顺序图。全部 22 个功能用例及 3 个非功能验证场景的模型关联见[需求追溯矩阵 v1](requirements-traceability.md)。
 
 ## 8. 数据需求与完整性约束
 

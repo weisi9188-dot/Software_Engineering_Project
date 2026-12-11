@@ -17,8 +17,8 @@ ChangeScope 面向多人 GitHub 协作场景：分析仓库历史提交与 Pull 
 | SRS 1.0 | [需求规格](docs/requirements/SRS_v1.0.md) · [评审记录](docs/requirements/SRS_review_record.md) | 组内评审结论已记录，正式交付见 [GitHub Releases](https://github.com/weisi9188-dot/Software_Engineering_Project/releases) |
 | 用例模型 | [models/](models/) | 22 个功能用例 + 3 份详细用例 |
 | 用户故事 | [docs/requirements/issue-drafts/](docs/requirements/issue-drafts/) | 25 条草稿（22 功能 + 3 非功能） |
-| 需求追溯矩阵 | [docs/requirements/requirements-traceability.md](docs/requirements/requirements-traceability.md) | 初版 |
-| 分析建模草稿 | [docs/analysis-modeling.md](docs/analysis-modeling.md) | 类图 / 状态图 / 顺序图初稿 |
+| 需求追溯矩阵 v1 | [docs/requirements/requirements-traceability.md](docs/requirements/requirements-traceability.md) | 25 条需求逐项关联模型元素和计划测试 |
+| 分析建模 v1.0 | [docs/analysis-modeling.md](docs/analysis-modeling.md) | 领域类图、状态图和关键用例顺序图 |
 | 需求变更通道 | [.github/ISSUE_TEMPLATE/change_request.yml](.github/ISSUE_TEMPLATE/change_request.yml) + [变更记录](docs/requirements/change-log.md) | 已建立 |
 | PR 文件核查原型 | [演示命令和架构](prototype/README.md) · [测试](tests/) · [双仓库排序实验](docs/experiments/ranking-by-file-type.md) | 核对固定版本的候选路径，保留改名证据，逐文件登记核查结论 |
 

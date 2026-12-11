@@ -8,7 +8,7 @@ stateDiagram-v2
     [*] --> Pending : 为固定输入创建任务
     Pending --> Running : 启动
     Running --> Succeeded : 报告与任务状态一起保存
-    Running --> Failed : 采集或计算失败，记录原因
+    Running --> Failed : 采集失败、计算失败或超时，记录原因
     Failed --> Pending : 相同输入重试
     Failed --> Aborted : 放弃
     Succeeded --> [*]
