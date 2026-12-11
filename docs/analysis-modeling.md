@@ -1,19 +1,18 @@
-# ChangeScope 分析建模草稿
+# ChangeScope 分析建模 v1.0
 
-> **状态：DRAFT / 待组员评审。** 本文对应第 4 课“把文字需求画成图”的课前准备，覆盖类图、状态图和顺序图初稿。
-> 本轮按 SRS v1.0 修订 UC06 的四项输入、任务失败和报告过期规则。图中包含完整系统的设计目标，仍待同伴评审。
-> 独立图源：`models/class/class-diagram.mmd`、`models/state/*.mmd`、`models/sequence/*.mmd`；正文与图源需同步修改。
+> **版本 v1.0 · 第 4 课分析模型基线。** 本文依据 [SRS v1.0](requirements/SRS_v1.0.md)，覆盖领域类图、分析任务与报告的状态图，以及 UC06、UC09、UC19 的关键交互。
+> 正文与独立图源同步维护。需求、模型元素和计划测试的对应关系见[需求追溯矩阵 v1](requirements/requirements-traceability.md)。
 
 ## 0. 建模范围
 
-| 模型 | 覆盖范围 | 对应需求 / 用例 | 状态 |
-|---|---|---|---|
-| 类图 | 18 个分析类（C01—C18）及主要关系 | FR-01—FR-22 整体领域结构 | 初稿 |
-| 状态图 A | 分析任务 `AnalysisJob` 生命周期 | FR-06、FR-09、FR-14 | 初稿 |
-| 状态图 B | 风险评估结果 `RiskAssessment` 的有效性 | FR-06、FR-11、FR-20 | 初稿 |
-| 顺序图 UC06 | 发起 PR 风险分析 | FR-06 / UC06 / US06 | 初稿 |
-| 顺序图 UC09 | 查询历史关联文件 | FR-09、FR-10 / UC09、UC10 / US09 | 初稿 |
-| 顺序图 UC19 | 配置风险指标权重 | FR-19、FR-20 / UC19、UC20 / US19 | 初稿 |
+| 模型源文件 | 覆盖范围 | 对应需求 / 用例 |
+|---|---|---|
+| [类图](../models/class/class-diagram.mmd) | 18 个分析类及主要关系 | FR-01—FR-22 整体领域结构 |
+| [状态图 A](../models/state/analysis-job.mmd) | 分析任务 `AnalysisJob` 生命周期 | FR-06 / UC06 |
+| [状态图 B](../models/state/risk-assessment.mmd) | 风险评估结果 `RiskAssessment` 的有效性 | FR-06、FR-11 / UC06、UC11 |
+| [顺序图 UC06](../models/sequence/UC06-risk-analysis.mmd) | 发起 PR 风险分析 | FR-06 / UC06 |
+| [顺序图 UC09](../models/sequence/UC09-cochange-query.mmd) | 查询历史关联文件与提交证据 | FR-09、FR-10 / UC09、UC10 |
+| [顺序图 UC19](../models/sequence/UC19-rule-config.mmd) | 配置风险指标权重与比较版本 | FR-19、FR-20 / UC19、UC20 |
 
 **暂未覆盖：** 其余 19 个用例的交互细节、部署图、组件图。按课程进度在后续迭代补齐。
 
@@ -210,14 +209,14 @@ stateDiagram-v2
     [*] --> Pending : 为固定输入创建任务
     Pending --> Running : 启动
     Running --> Succeeded : 报告与任务状态一起保存
-    Running --> Failed : 采集或计算失败，记录原因
+    Running --> Failed : 采集失败、计算失败或超时，记录原因
     Failed --> Pending : 相同输入重试
     Failed --> Aborted : 放弃
     Succeeded --> [*]
     Aborted --> [*]
 ```
 
-同一项目、仓库、PR 和同一组 `(headSha, baseSha, snapshotId, ruleVersionId)` 复用任务。原输入失败后可以重试。输入变化时新建任务，已完成任务的执行状态不受影响。
+同一项目、仓库、PR 和同一组 `(headSha, baseSha, snapshotId, ruleVersionId)` 复用任务。执行超时后进入 `Failed`，记录超时原因，本次不生成报告。用户可按相同输入重试或放弃。输入变化时新建任务，已完成任务的执行状态不受影响。
 
 ### 2.2 风险评估结果 `RiskAssessment`
 
@@ -266,7 +265,7 @@ sequenceDiagram
                 API-->>UI: 返回已有报告或任务状态
             else 新任务或重试失败任务
                 API->>Engine: 用固定输入计算分数与因素贡献
-                alt 采集或计算失败
+                alt 采集失败、计算失败或超时
                     API->>DB: 记录失败原因，保留任务且无报告
                     API-->>UI: 展示失败和重试入口
                 else 计算成功
@@ -343,18 +342,9 @@ sequenceDiagram
     API-->>UI: 两版评分对比
 ```
 
-## 4. 与需求 / 用例的追溯
+## 4. 与需求、用例和测试的追溯
 
-| 分析模型 | 需求 | 用户故事 | 用例 | 计划测试 |
-|---|---|---|---|---|
-| 类图 C01—C18 | FR-01—FR-22 | US01—US25 | UC01—UC22 | — |
-| 状态图 A `AnalysisJob` | FR-06、FR-09、FR-14 | US06、US09、US14 | UC06、UC09、UC14 | `TC-UC06-*` |
-| 状态图 B `RiskAssessment` | FR-06、FR-11、FR-20 | US06、US11、US20 | UC06、UC11、UC20 | `TC-UC06-03`、`TC-UC11-01` |
-| 顺序图 UC06 | FR-06 | US06 | UC06 | `TC-UC06-01`—`04` |
-| 顺序图 UC09 | FR-09、FR-10 | US09、US10 | UC09、UC10 | `TC-UC09-01`—`04` |
-| 顺序图 UC19 | FR-19、FR-20 | US19、US20 | UC19、UC20 | `TC-UC19-01`—`04` |
-
-完整映射见[需求追溯矩阵](requirements/requirements-traceability.md)。本地文件核查原型已验证固定输入复用、仅 base 变化时标记旧报告以及重新分析保留旧记录。综合风险评分和在线权限流程仍待实现。
+[需求追溯矩阵 v1](requirements/requirements-traceability.md)逐条链接具体的类、状态转换或顺序图交互，并记录对应的计划测试。UC06 的超时失败与同输入重试对应 `TC-UC06-04`。本地文件核查原型已验证固定输入复用、仅 base 变化时标记旧报告以及重新分析保留旧记录。综合风险评分、在线权限流程和任务超时仍待实现与验证。
 
 ## 5. 待确认问题
 

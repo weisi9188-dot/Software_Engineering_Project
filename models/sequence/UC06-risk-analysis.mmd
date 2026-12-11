@@ -24,7 +24,7 @@ sequenceDiagram
                 API-->>UI: 返回已有报告或任务状态
             else 新任务或重试失败任务
                 API->>Engine: 用固定输入计算分数与因素贡献
-                alt 采集或计算失败
+                alt 采集失败、计算失败或超时
                     API->>DB: 记录失败原因，保留任务且无报告
                     API-->>UI: 展示失败和重试入口
                 else 计算成功
