@@ -41,7 +41,7 @@ python -m prototype.review --db $db show --id $r.report_id --repo . --base $base
 - 历史默认只看最近 300 次符合采集规则的非合并提交。忽略单次修改超过 30 个文件的提交，最小共同修改次数默认为 2。对单仓库 JSON 输入要求每条记录提供稳定 ID，重复 ID 若有不同文件集合会报错。
 - Git 路径按 NUL 分隔。历史共变更保持原路径和 SHA。出报告前在固定 head 的文件树验证候选。对不存在的历史路径，沿最近 300 次第一父提交中唯一且内容未变的 Git 改名事件寻找现名，展示原路径和改名提交。无法确定或已经删除的路径跳过，再取前五。PR 自身涉及的重命名两端仍从候选排除。只有 JSON 提交列表的样例无法验证文件树，会标明限制。
 - 历史采集见 `history.py`，计数见 `cochange.py`，PR 推荐见 `recommend.py`，SQLite 持久化见 `review_store.py`。SQLite 供受信任用户本地运行。在线系统仍需项目级鉴权、GitHub 同步、综合风险评分和性能验证，不能直接将本地命令暴露为多用户服务。
-- 离线评估的固定输入、对照方法和结果见[公开仓库实验](../docs/experiments/file-recommendations.md)。
+- 离线评估的固定输入、对照方法和结果见[公开仓库实验](../docs/experiments/README.md)。
 
 ## 第五课演示逐文件核查
 

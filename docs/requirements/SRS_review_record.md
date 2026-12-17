@@ -1,7 +1,7 @@
 # ChangeScope SRS v1.0 需求评审记录
 
-> **当前结论：小组确认四人需求评审已通过，组长授权合并及发布。** GitHub 同伴 Review 仍是课程待补项。
-> 交付文档为 [SRS v1.0](SRS_v1.0.md)。真实调研补证延期，见 REV-01 和 [CR-001](https://github.com/weisi9188-dot/Software_Engineering_Project/issues/27)。
+> **当前状态：组长已授权合并并发布 SRS v1.0 工作基线，但原始意见与签字尚不构成无异议通过。** 小组后续确认记录称同意推进交付，同时签字表保留 A 的反对、C 的缺签与 D 的有条件通过；GitHub 同伴 Review 仍为课程待补项。
+> 交付文档为 [SRS v1.0](SRS_v1.0.md)。真实调研补证延期，见 REV-01 和 [CR-001](https://github.com/weisi9188-dot/Software_Engineering_Project/issues/27)。本文件保留初评历史与未关闭项，只有具备真实日期和真人确认的补充才能关闭相应条件。
 
 ## 1. 评审基本信息
 
@@ -26,11 +26,11 @@
 | 需求规格说明书 | [SRS v1.0](SRS_v1.0.md)，从 `0.9.3-candidate` 整理 |
 | 用例模型 | `models/use-case-all.puml`、`models/use-case-all.svg`（22 个用例） |
 | 详细用例与活动图 | `docs/requirements/detailed-use-cases.md`，UC06/UC09/UC19 |
-| 用户故事 | `docs/requirements/issue-drafts/US01—US25.md`，GitHub Issue #1—#25 |
+| 用户故事 | [user-stories.md](user-stories.md)（由原 US01—US25 草稿汇总），GitHub Issue #1—#25 |
 | 追溯矩阵 | [requirements-traceability.md](requirements-traceability.md) |
 | 分析建模初稿 | `docs/analysis-modeling.md`（类图 18 类、状态图 2 张、顺序图 3 张） |
 | 变更控制 | [change-log.md](change-log.md)、`.github/ISSUE_TEMPLATE/change_request.yml` |
-| 上游设计 | `ChangeScope_Design.md` |
+| 上游方案 | [项目章程](../project/project-charter.md)（由原方案与章程整合） |
 
 ## 3. 评审检查项
 
@@ -118,7 +118,7 @@
 
 ## 5. 评审结论
 
-**小组后续确认（2026-12-03）。** 四人需求评审通过，同意推进 SRS 1.0 交付。REV-01 延期，相关故事和需求继续标为证据待补。原始个人意见保留在下表，C 的个人原件待归档。
+**小组后续确认记录（2026-12-03）。** 当时记录为“四人需求评审通过，同意推进 SRS 1.0 交付”；REV-01 延期，相关故事和需求继续标为证据待补。原始个人意见同时保留在下表（A 反对、C 缺签、D 有条件），是否满足课程“评审通过”的完整证据口径仍需据实复核，不能用后续概括覆盖原始签字。
 
 **组长发布决定（2026-12-03）。** 组长明确授权使用现有权限合并 [PR #28](https://github.com/weisi9188-dot/Software_Engineering_Project/pull/28) 并从合并提交发布 `v1.0`。作出决定时，PR #28 已请求 D 评审，GitHub 上尚无同伴批准。REV-05 保留为课程待补项。此记录与四人组内需求评审结论分别保存。
 

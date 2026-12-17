@@ -139,16 +139,17 @@ class EvaluationTests(unittest.TestCase):
         rows = [dict(hidden="a", cochange=[], wilson=["a"], hot_files=["b"])]
         self.assertEqual(summarize(rows), {"samples":1,"cochange":0,"wilson":1,"hot_files":0})
 
-    def test_published_comparisons_match_trials_and_preserve_click_split(self):
+    def test_published_comparisons_match_trials(self):
         directory = Path(__file__).resolve().parents[1]/"docs"/"experiments"
-        for file in directory.glob("*-rank-comparison.json"):
-            result = json.loads(file.read_text(encoding="utf-8"))
+        totals = {"samples": 0, "cochange": 0, "wilson": 0, "hot_files": 0}
+        for name in ("click-8.1.7.json", "requests-2.32.3.json"):
+            result = json.loads((directory/name).read_text(encoding="utf-8"))
             trial = result["trials"]
-            self.assertEqual(summarize(trial), {"samples":result["eligible"],"cochange":result["cochange_hits"],
-                             "wilson":result["wilson_hits"],"hot_files":result["hot_file_hits"]})
+            published = {"samples":result["eligible"], "cochange":result["cochange_hits"],
+                         "wilson":result["wilson_hits"], "hot_files":result["hot_file_hits"]}
+            self.assertEqual(summarize(trial), published)
+            for key, value in published.items():
+                totals[key] += value
             for k, metrics in result["by_kind"].items():
                 self.assertEqual(summarize([t for t in trial if t["kind"] == k]), metrics)
-            if file.name.startswith("click-"):
-                old = json.loads((directory/"click-8.1.7-results.json").read_text(encoding="utf-8"))
-                self.assertEqual([{k:t[k] for k in ("sha","hidden","hot_files","cochange")} for t in trial],
-                                 old["trials"])
+        self.assertEqual(totals, {"samples": 44, "cochange": 22, "wilson": 21, "hot_files": 11})
