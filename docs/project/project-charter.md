@@ -74,11 +74,13 @@
 4. 详细设计与迭代准备：至少 2 个核心构件、部署图、至少 2 个 Milestone、测试计划。
 5. 可运行增量：CI 通过、首个可运行 Tag（如 v0.1.0）、后续两轮迭代与最终测试、部署、演示。
 
-## 7. 初步技术路线（待设计阶段 ADR 确认）
+## 7. 技术路线（概要设计评审候选）
 
-- **形态：** 优先考虑模块化单体，将历史同步、PR 分析、报告查询与权限校验放在同一后端进程和数据库内，减少 4 人小组的部署与联调成本；是否采用微服务须有性能或团队边界证据。
-- **拟选技术栈：** Vue 3 + TypeScript、ECharts；FastAPI；GitPython + GitHub REST API；Python + NetworkX；PostgreSQL；GitHub OAuth；Pytest；Docker Compose；GitHub Actions。
-- **已落地的技术原型：** 标准库 Python + SQLite，用于验证历史同步、共变更推荐、固定快照和逐文件核查；不等同于正式 Web 系统。实验证据见 [离线实验](../experiments/README.md)。
+- **架构形态：** 概要设计采用**模块化单体 + 分层架构**，一个 Vue 3 SPA、一个 FastAPI 后端代码库（六个业务模块，API 与 worker 复用）、一个 PostgreSQL；备选与取舍见 [ADR-001](../adr/ADR-001-modular-monolith.md)。
+- **数据与接口：** 正式数据使用 PostgreSQL 关系模型，见 [ADR-002](../adr/ADR-002-postgresql.md) 与 [数据库设计](../design/database-design.md)；对外 REST 使用 OpenAPI 3.1 契约，见 [ADR-003](../adr/ADR-003-rest-openapi.md) 与 [openapi.yaml](../design/openapi.yaml)；GitHub OAuth 与服务端会话见 [ADR-004](../adr/ADR-004-github-oauth-session.md)。
+- **拟选技术栈：** Vue 3 + TypeScript、ECharts；FastAPI；GitHub REST API + GitPython（只读历史适配）；Python + NetworkX；PostgreSQL + SQLAlchemy 2.x/Alembic；GitHub OAuth；Pytest；Docker Compose；GitHub Actions。
+- **已落地的技术原型：** 标准库 Python + SQLite，用于验证历史同步、共变更推荐、固定快照和逐文件核查；不等同于正式 Web 系统或正式数据库。实验证据见 [离线实验](../experiments/README.md)。
+- **状态：** 以上为第六课概要设计评审候选，尚未取得组内/教师签字；如评审改变选型，按 ADR 流程更新并保留旧决策记录。
 
 ## 8. 风险、变更与审批
 
