@@ -1,7 +1,7 @@
-# ChangeScope 分析建模 v1.0
+# ChangeScope 需求分析规约与模型包 v1.0
 
-> **版本 v1.0 · 第 4 课分析模型基线。** 本文依据 [SRS v1.0](requirements/SRS_v1.0.md)，覆盖领域类图、分析任务与报告的状态图，以及 UC06、UC09、UC19 的关键交互。
-> 正文与独立图源同步维护。需求、模型元素和计划测试的对应关系见[需求追溯矩阵 v1](requirements/requirements-traceability.md)。
+> **版本 v1.0 · 第 5 课分析成品（待人工评审签字）。** 本文依据 [SRS v1.0](requirements/SRS_v1.0.md)，覆盖领域类图与 CRC 卡、分析任务与报告状态图，以及 UC06、UC09、UC19 的关键交互。
+> 正文与 `models/` 下独立图源同步维护，并由自动测试核对。需求、模型元素和计划测试的对应关系见[需求追溯矩阵 v1](requirements/requirements-traceability.md)。
 
 ## 0. 建模范围
 
@@ -14,7 +14,7 @@
 | [顺序图 UC09](../models/sequence/UC09-cochange-query.mmd) | 查询历史关联文件与提交证据 | FR-09、FR-10 / UC09、UC10 |
 | [顺序图 UC19](../models/sequence/UC19-rule-config.mmd) | 配置风险指标权重与比较版本 | FR-19、FR-20 / UC19、UC20 |
 
-**暂未覆盖：** 其余 19 个用例的交互细节、部署图、组件图。按课程进度在后续迭代补齐。
+**版本边界：** 本版本交付课程要求的 1 张类图、2 张关键状态图、3 个重点用例的顺序图与活动图；其余 19 个用例尚未逐一绘制顺序图，其需求仍通过类图和追溯矩阵建立关联。部署图、组件图属于设计阶段交付物，不在分析规约中冒充已完成。
 
 ## 1. 类图（18 个分析类）
 
@@ -180,20 +180,32 @@ classDiagram
 - `Commit` 与 `ChangedFile` 的聚合关系支持追溯“某条关联来自哪些历史提交”。
 - 类图只表达分析领域，不含 GitHub 原生审批、评论等对象，避免与外部系统职责重叠。
 
-### 1.1 关键类 CRC 卡（评审补充）
+### 1.1 分析类 CRC 卡（18 类）
 
 UC17 中，`RiskFeedback.scope` 表示文件核查，`targetPath` 必须出现在该版本的候选列表中。记录由 `reportId`、`targetPath` 和 `reviewerId` 定位，每次改判保存结论、说明及时间。UC16 的整份报告反馈不需要指定文件。原型仅实现 UC17，SQLite 中以 `file_checks` 表和外键连接固定版本的本地报告。
-
-> 完整 18 类见类图；下表先补评审要求的关键 6 类，其余在详细设计阶段补齐。
 
 | 类 | 职责（Responsibilities） | 协作类（Collaborators） |
 |---|---|---|
 | `User` | 维护 GitHub 身份；判定项目内角色与权限 | `ProjectMembership`、`ReviewerProfile` |
+| `Project` | 组织授权范围、成员、仓库、规则与评价报告 | `Repository`、`ProjectMembership`、`RiskRuleSet`、`EvaluationReport` |
+| `ProjectMembership` | 绑定用户与项目角色；校验具体操作权限 | `User`、`Project` |
 | `Repository` | 保存授权仓库元数据；触发历史同步；维护同步水位 | `Project`、`Commit`、`PullRequest`、`AnalysisJob` |
+| `PullRequest` | 保存 PR 编号、状态及 head/base；判断报告是否落后于版本 | `Repository`、`ChangedFile`、`AnalysisJob`、`RiskAssessment` |
+| `Commit` | 保存不可变提交 SHA、时间与合并标记，为关联提供历史证据 | `Repository`、`ChangedFile` |
+| `ChangedFile` | 记录一次提交或 PR 中的路径、变更类型和行数变化 | `Commit`、`PullRequest`、`FileHistory`、`CoChangeRelation` |
+| `FileHistory` | 汇总单文件修改次数和最近修改时间，提供统计分母 | `Repository`、`ChangedFile`、`CoChangeRelation` |
+| `CoChangeRelation` | 统计共同修改次数与有向关联强度；执行最小支持度过滤 | `FileHistory`、`ChangedFile` |
 | `AnalysisJob` | 管理采集/分析任务生命周期；绑定数据快照；支持重试与失败记录 | `Repository`、`PullRequest`、`RiskAssessment` |
 | `RiskAssessment` | 保存分数、等级与规则版本；判断是否过期 | `RiskFactor`、`RuleVersion`、`ReviewerRecommendation` |
-| `CoChangeRelation` | 统计共同修改次数与关联强度；执行最小支持度过滤 | `FileHistory`、`ChangedFile` |
+| `RiskFactor` | 保存单因素原始值、归一化值、权重及对总分的贡献 | `RiskAssessment` |
+| `RiskRuleSet` | 按项目组织风险规则及版本 | `Project`、`RuleVersion` |
+| `RuleVersion` | 保存不可变权重、变更人、时间和理由；校验权重合法且和为 1 | `RiskRuleSet`、`RiskAssessment` |
+| `ReviewerProfile` | 保存候选人文件经验、近期活跃度和当前审查负载 | `User`、`ReviewerRecommendation` |
 | `ReviewerRecommendation` | 生成候选审查员排序；保存推荐依据；排除 PR 作者与无权限者 | `ReviewerProfile`、`RiskAssessment` |
+| `RiskFeedback` | 记录报告级有效性反馈或逐文件核查；保留结论、说明、操作者与时间 | `RiskAssessment`、`User` |
+| `EvaluationReport` | 汇总风险趋势、反馈统计或导出指标，标明周期和规则版本 | `Project`、`RiskAssessment`、`RiskFeedback` |
+
+> CRC 卡由现有需求与模型整理，供小组逐类核对职责和协作关系；尚未填写的人工评审结论见第 6 节。
 
 ## 2. 状态图
 
@@ -208,15 +220,15 @@ stateDiagram-v2
     state "已放弃" as Aborted
     [*] --> Pending : 为固定输入创建任务
     Pending --> Running : 启动
-    Running --> Succeeded : 报告与任务状态一起保存
-    Running --> Failed : 采集失败、计算失败或超时，记录原因
+    Running --> Succeeded : 报告（当前有效或过期）与任务状态一起保存
+    Running --> Failed : 采集、计算或版本核对失败或超时，记录原因
     Failed --> Pending : 相同输入重试
     Failed --> Aborted : 放弃
     Succeeded --> [*]
     Aborted --> [*]
 ```
 
-同一项目、仓库、PR 和同一组 `(headSha, baseSha, snapshotId, ruleVersionId)` 复用任务。执行超时后进入 `Failed`，记录超时原因，本次不生成报告。用户可按相同输入重试或放弃。输入变化时新建任务，已完成任务的执行状态不受影响。
+同一项目、仓库、PR 和同一组 `(headSha, baseSha, snapshotId, ruleVersionId)` 复用任务。采集、计算或最终版本核对失败/超时后进入 `Failed`，记录原因且本次不生成报告；用户可按相同输入重试或放弃。输入变化时新建任务，已完成任务的执行状态不受影响。
 
 ### 2.2 风险评估结果 `RiskAssessment`
 
@@ -233,7 +245,7 @@ stateDiagram-v2
     Invalid --> [*]
 ```
 
-有权限的用户可以查看标为“已过期”的旧报告。重新分析会保存一份新报告，旧报告继续保留。撤销仓库授权后禁止读取其报告。
+计算成功但最终核对发现 `head SHA` 或 `base SHA` 已变化时，本次报告按原固定输入保存为 `Stale`，不能作为当前有效结果展示；任务可记为执行完成，但报告状态独立判断。重新分析会保存一份新报告，旧报告继续保留；有权限的用户可以查看标为“已过期”的报告，撤销仓库授权后禁止读取。
 
 ## 3. 顺序图
 
@@ -270,12 +282,17 @@ sequenceDiagram
                     API-->>UI: 展示失败和重试入口
                 else 计算成功
                     API->>GH: 再次核对当前 head SHA 和 base SHA
-                    alt 核对成功
-                        API->>DB: 保存不可覆盖的新报告并标记任务成功
-                        API-->>UI: 任一 SHA 已变则显示历史报告并提示重新分析
-                    else 暂时无法核对
-                        API->>DB: 记录可重试失败
-                        API-->>UI: 显示失败原因
+                    alt 暂时无法核对
+                        API->>DB: 记录可重试失败，不保存本次报告
+                        API-->>UI: 说明版本核对失败并提示重试
+                    else 核对请求成功
+                        alt 两个 SHA 均未变化
+                            API->>DB: 保存当前有效报告并标记任务成功
+                            API-->>UI: 返回当前版本风险报告
+                        else 任一 SHA 已变化
+                            API->>DB: 保存标记为“已过期”的新报告并保留原输入证据
+                            API-->>UI: 提示计算期间版本已变化，请重新分析
+                        end
                     end
                 end
             end
@@ -353,3 +370,24 @@ sequenceDiagram
 3. 审查负载指标的数据来源与更新频率（GitHub 审查请求 / 评论数）。
 4. 状态图中“规则版本禁用”目前是假设场景，需与 FR-19/20 的规则生命周期一起确认。
 5. 顺序图中的接口路径仅为示意，设计阶段再定 REST 资源命名。
+
+## 6. 评审与签字
+
+### 6.1 已完成的自动检查
+
+| 检查项 | 结果 | 证据 |
+| --- | --- | --- |
+| 类图、状态图、顺序图、活动图与正文内嵌图一致 | 自动测试通过 | `tests/test_models.py` |
+| 18 个类均有 CRC 卡；25 条需求均能指到模型元素和计划测试 | 自动测试通过 | `tests/test_docs.py`、[追溯矩阵 v1](requirements/requirements-traceability.md) |
+| UC06 版本复核、过期报告与任务状态口径 | 已统一到本文、`detailed-use-cases.md`、状态图和顺序图/活动图源 | UC06 第 2、3.1 节 |
+| 真实访谈、人工语义评审与教师签字 | **未完成** | 本表 6.2 留待真人确认 |
+
+### 6.2 人工评审记录（真实评审后填写）
+
+| 评审主体 | 姓名 / GitHub | 评审结论与意见 | 日期 |
+| --- | --- | --- | --- |
+| 组内评审人 1 | 待填写 | 待真实评审 | 待填写 |
+| 组内评审人 2 | 待填写 | 待真实评审 | 待填写 |
+| 教师课堂评审 | 待填写 | 待真实评审或补充课堂真实反馈 | 待填写 |
+
+> 本表空白表示尚未取得可核验的人工评审证据，不用 AI 自检、文件合并记录或补写签字替代。评审通过后应同步更新 [SRS 评审记录](requirements/SRS_review_record.md) 中的对应待办。
