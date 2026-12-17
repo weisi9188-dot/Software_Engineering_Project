@@ -1,7 +1,7 @@
 # ChangeScope SRS v1.0 需求评审记录
 
-> **当前结论：小组确认四人需求评审已通过，组长授权合并及发布。** GitHub 同伴 Review 仍是课程待补项。
-> 交付文档为 [SRS v1.0](SRS_v1.0.md)。真实调研补证延期，见 REV-01 和 [CR-001](https://github.com/weisi9188-dot/Software_Engineering_Project/issues/27)。
+> **当前状态：组长已授权合并并发布 SRS v1.0 工作基线，但原始意见与签字尚不构成无异议通过。** 小组后续确认记录称同意推进交付，同时原始签字表保留 A 的反对、C 当时的缺签与 D 的有条件通过；C 已于 2026-12-17 补充复核意见并签字（不倒签原始日期）。GitHub 同伴 Review 仍为课程待补项。
+> 交付文档为 [SRS v1.0](SRS_v1.0.md)。真实调研补证延期，见 REV-01 和 [CR-001](https://github.com/weisi9188-dot/Software_Engineering_Project/issues/27)。本文件保留初评历史与未关闭项，只有具备真实日期和真人确认的补充才能关闭相应条件。
 
 ## 1. 评审基本信息
 
@@ -14,7 +14,7 @@
 | 评审方式 | 组内会议 + 文档逐项走查 |
 | 组织人 / 记录人 | A（`weisi9188-dot`） |
 | 评审人 | A `weisi9188-dot`、B `wyz-water`、C（梁皓诚）`waibibabo999`、D `NikaidoHiro926` |
-| 个人意见归档 | A、B、D 的历史书面意见见下文。C 的个人意见原件、签字和日期待本人归档。 |
+| 个人意见归档 | A、B、D 的历史书面意见见下文。C 的 2026-12-03 原始个人意见原件待本人归档；本人已于 2026-12-17 补充复核意见并签字，见第 5 节。 |
 | 评审地点 | 待填写（线下教室 / 线上会议） |
 
 > **意见来源说明：** D（宋张志恒）的评审基于 `main` 分支快照 `Software_Engineering_Project-main`。其中“缺少用例图/追溯矩阵、类图缺类”等结论在 `docs/requirements-kickoff` 分支已修复，已在 4.1 节逐条核对，不重复计入缺陷。
@@ -26,11 +26,11 @@
 | 需求规格说明书 | [SRS v1.0](SRS_v1.0.md)，从 `0.9.3-candidate` 整理 |
 | 用例模型 | `models/use-case-all.puml`、`models/use-case-all.svg`（22 个用例） |
 | 详细用例与活动图 | `docs/requirements/detailed-use-cases.md`，UC06/UC09/UC19 |
-| 用户故事 | `docs/requirements/issue-drafts/US01—US25.md`，GitHub Issue #1—#25 |
+| 用户故事 | [user-stories.md](user-stories.md)（由原 US01—US25 草稿汇总），GitHub Issue #1—#25 |
 | 追溯矩阵 | [requirements-traceability.md](requirements-traceability.md) |
 | 分析建模初稿 | `docs/analysis-modeling.md`（类图 18 类、状态图 2 张、顺序图 3 张） |
 | 变更控制 | [change-log.md](change-log.md)、`.github/ISSUE_TEMPLATE/change_request.yml` |
-| 上游设计 | `ChangeScope_Design.md` |
+| 上游方案 | [项目章程](../project/project-charter.md)（由原方案与章程整合） |
 
 ## 3. 评审检查项
 
@@ -118,9 +118,11 @@
 
 ## 5. 评审结论
 
-**小组后续确认（2026-12-03）。** 四人需求评审通过，同意推进 SRS 1.0 交付。REV-01 延期，相关故事和需求继续标为证据待补。原始个人意见保留在下表，C 的个人原件待归档。
+**小组后续确认记录（2026-12-03）。** 当时记录为“四人需求评审通过，同意推进 SRS 1.0 交付”；REV-01 延期，相关故事和需求继续标为证据待补。原始个人意见同时保留在下表（A 反对、C 当时缺签、D 有条件），是否满足课程“评审通过”的完整证据口径仍需据实复核，不能用后续概括覆盖原始签字。
 
 **组长发布决定（2026-12-03）。** 组长明确授权使用现有权限合并 [PR #28](https://github.com/weisi9188-dot/Software_Engineering_Project/pull/28) 并从合并提交发布 `v1.0`。作出决定时，PR #28 已请求 D 评审，GitHub 上尚无同伴批准。REV-05 保留为课程待补项。此记录与四人组内需求评审结论分别保存。
+
+**组员 C 补充复核意见（2026-12-17）。** 已复核 SRS v1.0 及当前精简后的文档引用关系。同意在保留真实用户调研证据、模型评审签字等未关闭项的前提下，将 SRS v1.0 作为现阶段课程工作基线继续推进。性能、安全、可用性指标仍属于待实测目标；后续访谈或测试如发现需求变化，应按 `[Change]` 流程更新，不将候选需求表述为已经用户证实。签字：梁皓诚。
 
 | 角色 | 姓名 / GitHub | 意见 | 签字 | 日期 |
 |---|---|---|---|---|
@@ -128,6 +130,9 @@
 | 评审人 B | 王耀增 / `wyz-water` | 有条件通过，同意建立 v1.0 | 王耀增 | 2026-12-03 |
 | 评审人 C | 梁皓诚 / `waibibabo999` | 小组确认评审通过，个人意见待归档 | | |
 | 评审人 D | 宋张志恒 / `NikaidoHiro926` | 有条件通过（仅同意范围/立项基线；需求基线待 CHK-03/04/05/06 关闭） | 宋张志恒 | 2026-12-03 |
+| 评审人 C（补充复核） | 梁皓诚 / `waibibabo999` | 同意在保留未关闭项的前提下将 SRS v1.0 作为现阶段课程工作基线；真实调研证据、非功能实测及后续需求变更仍按课程流程处理（详见上文） | 梁皓诚 | 2026-12-17 |
+
+> 表中“评审人 C”保留 2026-12-03 原始缺签状态；“评审人 C（补充复核）”仅记录 2026-12-17 的真实补充意见与签字，不倒填原始日期。
 
 ## 6. 后续动作
 
@@ -135,7 +140,7 @@
 - [x] 登记 REV-01 延期和证据待补状态
 - [x] 核对追溯矩阵的需求、用例及计划测试编号
 - [x] 提交 [CR-001](https://github.com/weisi9188-dot/Software_Engineering_Project/issues/27) 并将 SRS 文件升为 1.0
-- [ ] 由 C 归档个人意见原件、签字及日期
+- [ ] 由 C 归档 2026-12-03 原始个人意见原件（2026-12-17 补充复核意见与签字已记录，见第 5 节）
 - [x] 记录组长合并发布授权及 GitHub 同伴评审缺项
 - [ ] 补存 GitHub 同伴 Review 记录（REV-05）
 - 交付状态见 [PR #28](https://github.com/weisi9188-dot/Software_Engineering_Project/pull/28) 和 [GitHub Releases](https://github.com/weisi9188-dot/Software_Engineering_Project/releases)。

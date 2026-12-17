@@ -29,12 +29,17 @@ sequenceDiagram
                     API-->>UI: 展示失败和重试入口
                 else 计算成功
                     API->>GH: 再次核对当前 head SHA 和 base SHA
-                    alt 核对成功
-                        API->>DB: 保存不可覆盖的新报告并标记任务成功
-                        API-->>UI: 任一 SHA 已变则显示历史报告并提示重新分析
-                    else 暂时无法核对
-                        API->>DB: 记录可重试失败
-                        API-->>UI: 显示失败原因
+                    alt 暂时无法核对
+                        API->>DB: 记录可重试失败，不保存本次报告
+                        API-->>UI: 说明版本核对失败并提示重试
+                    else 核对请求成功
+                        alt 两个 SHA 均未变化
+                            API->>DB: 保存当前有效报告并标记任务成功
+                            API-->>UI: 返回当前版本风险报告
+                        else 任一 SHA 已变化
+                            API->>DB: 保存标记为“已过期”的新报告并保留原输入证据
+                            API-->>UI: 提示计算期间版本已变化，请重新分析
+                        end
                     end
                 end
             end
