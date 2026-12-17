@@ -74,11 +74,13 @@
 4. 详细设计与迭代准备：至少 2 个核心构件、部署图、至少 2 个 Milestone、测试计划。
 5. 可运行增量：CI 通过、首个可运行 Tag（如 v0.1.0）、后续两轮迭代与最终测试、部署、演示。
 
-## 7. 初步技术路线（待设计阶段 ADR 确认）
+## 7. 技术路线（概要设计评审候选）
 
-- **形态：** 优先考虑模块化单体，将历史同步、PR 分析、报告查询与权限校验放在同一后端进程和数据库内，减少 4 人小组的部署与联调成本；是否采用微服务须有性能或团队边界证据。
-- **拟选技术栈：** Vue 3 + TypeScript、ECharts；FastAPI；GitPython + GitHub REST API；Python + NetworkX；PostgreSQL；GitHub OAuth；Pytest；Docker Compose；GitHub Actions。
-- **已落地的技术原型：** 标准库 Python + SQLite，用于验证历史同步、共变更推荐、固定快照和逐文件核查；不等同于正式 Web 系统。实验证据见 [离线实验](../experiments/README.md)。
+完整架构图、数据库、接口契约及放弃方案的代价统一维护在 [概要设计规约](../design/overview-design.md) 与 [ADR](../adr/ADR-001-modular-monolith.md)，本节只保留项目摘要，避免重复定义。
+
+- **架构与集成：** 模块化单体 + 分层；Vue 3 + TypeScript/ECharts → FastAPI 六模块 → PostgreSQL，API/worker 复用代码库；GitHub OAuth 与服务端会话、GitHub REST/只读 Git、REST/OpenAPI 3.1。
+- **原型边界：** 标准库 Python + SQLite 仅验证历史同步、共变更推荐、固定快照与逐文件核查，不等同于正式系统；离线结果见 [实验汇总](../experiments/README.md)。
+- **状态：** 第六课评审候选，尚未取得组内/教师签字；评审改变选型时按 ADR 更新并保留旧决策。
 
 ## 8. 风险、变更与审批
 
