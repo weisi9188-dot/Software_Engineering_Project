@@ -76,11 +76,11 @@
 
 ## 7. 技术路线（概要设计评审候选）
 
-- **架构形态：** 概要设计采用**模块化单体 + 分层架构**，一个 Vue 3 SPA、一个 FastAPI 后端代码库（六个业务模块，API 与 worker 复用）、一个 PostgreSQL；备选与取舍见 [ADR-001](../adr/ADR-001-modular-monolith.md)。
-- **数据与接口：** 正式数据使用 PostgreSQL 关系模型，见 [ADR-002](../adr/ADR-002-postgresql.md) 与 [数据库设计](../design/database-design.md)；对外 REST 使用 OpenAPI 3.1 契约，见 [ADR-003](../adr/ADR-003-rest-openapi.md) 与 [openapi.yaml](../design/openapi.yaml)；GitHub OAuth 与服务端会话见 [ADR-004](../adr/ADR-004-github-oauth-session.md)。
-- **拟选技术栈：** Vue 3 + TypeScript、ECharts；FastAPI；GitHub REST API + GitPython（只读历史适配）；Python + NetworkX；PostgreSQL + SQLAlchemy 2.x/Alembic；GitHub OAuth；Pytest；Docker Compose；GitHub Actions。
-- **已落地的技术原型：** 标准库 Python + SQLite，用于验证历史同步、共变更推荐、固定快照和逐文件核查；不等同于正式 Web 系统或正式数据库。实验证据见 [离线实验](../experiments/README.md)。
-- **状态：** 以上为第六课概要设计评审候选，尚未取得组内/教师签字；如评审改变选型，按 ADR 流程更新并保留旧决策记录。
+完整架构图、数据库、接口契约及放弃方案的代价统一维护在 [概要设计规约](../design/overview-design.md) 与 [ADR](../adr/ADR-001-modular-monolith.md)，本节只保留项目摘要，避免重复定义。
+
+- **架构与集成：** 模块化单体 + 分层；Vue 3 + TypeScript/ECharts → FastAPI 六模块 → PostgreSQL，API/worker 复用代码库；GitHub OAuth 与服务端会话、GitHub REST/只读 Git、REST/OpenAPI 3.1。
+- **原型边界：** 标准库 Python + SQLite 仅验证历史同步、共变更推荐、固定快照与逐文件核查，不等同于正式系统；离线结果见 [实验汇总](../experiments/README.md)。
+- **状态：** 第六课评审候选，尚未取得组内/教师签字；评审改变选型时按 ADR 更新并保留旧决策。
 
 ## 8. 风险、变更与审批
 

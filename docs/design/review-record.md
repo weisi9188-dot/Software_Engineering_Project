@@ -1,7 +1,7 @@
 # ChangeScope 概要设计评审记录
 
-> **评审类型：** 课程第 6 课概要设计规约评审  
-> **评审对象：** [概要设计规约 v0.1](overview-design.md)、[数据库设计](database-design.md)、[OpenAPI 契约](openapi.yaml)、[ADR-001—004](../adr/README.md)  
+> **评审类型：** 课程第 6 课概要设计规约评审
+> **评审对象：** [概要设计规约 v0.1](overview-design.md)、[数据库设计](database-design.md)、[OpenAPI 契约](openapi.yaml)、[ADR-001—004](../adr/)
 > **当前状态：** 已完成文档自检与自动检查，**待组内成员与教师真实评审并签字**；本记录不预填真人意见。
 
 ## 1. 评审输入
@@ -11,7 +11,7 @@
 | 概要设计规约 | [overview-design.md](overview-design.md) | 架构图、分层/模块职责、关键流程、横切设计、25 条需求到设计映射 |
 | 数据库设计 | [database-design.md](database-design.md) | ER 图、28 张表字典、主外键与约束、三范式、18 个分析类映射 |
 | API 契约 | [openapi.yaml](openapi.yaml) | OpenAPI 3.1，面向用户/前端的 REST 接口 |
-| 架构决策记录 | [docs/adr/](../adr/README.md) | 模块化单体、PostgreSQL、REST/OpenAPI、GitHub OAuth/会话四条独立决策 |
+| 架构决策记录 | [ADR-001—004](../adr/) | 模块化单体、PostgreSQL、REST/OpenAPI、GitHub OAuth/会话四条独立决策 |
 | 上游基线 | [SRS v1.0](../requirements/SRS_v1.0.md) · [分析模型 v1.0](../analysis-modeling.md) · [追溯矩阵 v1](../requirements/requirements-traceability.md) | 需求编号、验收指标与模型元素来源 |
 
 ## 2. 评审检查项
@@ -31,7 +31,7 @@
 | CHK-D09 | 权限与凭证处理可测试 | 服务端 RBAC、加密凭证、OAuth state、HttpOnly 会话、401/403 已定义 | 待评审 |
 | CHK-D10 | 非功能与关键异常路径有设计 | 同步/分析异步任务、固定输入幂等、过期报告、重试、缓存读取和脱敏已覆盖 | 待评审 |
 | CHK-D11 | 设计能追溯回需求 | 概要设计第 7 节覆盖 FR-01—FR-22、NFR-01—NFR-03 | 待评审 |
-| CHK-D12 | ADR 一决策一文件且随 PR 入库 | `docs/adr/` 有四份独立 ADR 与索引；PR 合并后检查 GitHub 留痕 | 待评审 |
+| CHK-D12 | ADR 一决策一文件且随 PR 入库 | `docs/adr/` 只有四份独立决策文件，无额外重复索引；PR 合并后检查 GitHub 留痕 | 待评审 |
 
 ## 3. 已发现并留待确认的问题
 

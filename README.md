@@ -16,7 +16,7 @@ ChangeScope 面向多人 GitHub 协作场景：分析仓库历史提交和 Pull 
 | 用户故事与用例 | 25 条故事 Issue #1—#25 已创建并分配；22 个功能用例、3 个详细用例及活动图 | [用户故事总表](docs/requirements/user-stories.md)、[详细用例](docs/requirements/detailed-use-cases.md)、[全量用例图源](models/use-case-all.puml) |
 | 分析规约与模型 | 18 个分析类及 CRC 卡、2 张状态图、3 张顺序图；自动检查通过，**人工评审签字待补** | [需求分析规约与模型包 v1.0](docs/analysis-modeling.md) |
 | 需求追溯矩阵 v1 | 25 条需求逐项关联故事、用例/验证场景、模型元素和计划测试；真实调研证据列待补 | [追溯矩阵](docs/requirements/requirements-traceability.md) |
-| 概要设计与 ADR | 第六课候选：模块化单体分层架构、数据库 ER、OpenAPI 3.1、4 条 ADR 与需求映射；**待真实评审签字** | [概要设计](docs/design/overview-design.md)、[数据库设计](docs/design/database-design.md)、[API 契约](docs/design/openapi.yaml)、[ADR 索引](docs/adr/README.md)、[评审记录](docs/design/review-record.md) |
+| 概要设计与 ADR | 第六课候选：模块化单体、数据库 ER、OpenAPI 3.1、4 条 ADR 与需求映射；**待真实评审签字** | [概要设计总入口](docs/design/overview-design.md) · [ADR 决策](docs/adr/) |
 | 技术原型与实验 | 本地 Git/SQLite 原型与离线排序实验可复现；不是完整 Web 系统 | [原型说明](prototype/README.md)、[实验汇总](docs/experiments/README.md) |
 
 > **证据边界：** 当前需求是根据选题讨论、设计方案与事后回忆形成的待验证基线。不得把组内回忆写成正式访谈，不得声称评分或推荐已经提高审查效果。GitHub Release `v1.0` 是需求文档基线，不是可运行系统版本。
@@ -26,7 +26,7 @@ ChangeScope 面向多人 GitHub 协作场景：分析仓库历史提交和 Pull 
 - **需求与分析：** [SRS v1.0](docs/requirements/SRS_v1.0.md) · [用户故事 US01—US25](docs/requirements/user-stories.md) · [详细用例](docs/requirements/detailed-use-cases.md) · [追溯矩阵](docs/requirements/requirements-traceability.md) · [分析规约与模型](docs/analysis-modeling.md)
 - **调研与证据：** [调研报告与补证计划](docs/requirements/research/README.md) · [立项证据与初步线索](docs/requirements/research/origin-evidence.md) · [访谈提纲与模板](docs/requirements/research/interview-kit.md) · [访谈记录目录](docs/requirements/interview-records/README.md)
 - **项目管理：** [项目章程](docs/project/project-charter.md) · [团队分工](docs/project/team-roles.md) · [风险登记](docs/project/risk-register.md) · [需求评审记录](docs/requirements/SRS_review_record.md) · [需求变更记录](docs/requirements/change-log.md)
-- **概要设计：** [概要设计规约](docs/design/overview-design.md) · [数据库设计](docs/design/database-design.md) · [OpenAPI 契约](docs/design/openapi.yaml) · [ADR 索引](docs/adr/README.md) · [设计评审记录](docs/design/review-record.md)
+- **概要设计：** [概要设计规约](docs/design/overview-design.md)（含数据库设计、OpenAPI 与 ADR 的入口） · [设计评审记录](docs/design/review-record.md)
 - **模型与实验：** `models/` 保存 Mermaid/PlantUML 图源，`docs/analysis-modeling.md` 与 `docs/requirements/detailed-use-cases.md` 负责展示与说明；[离线实验](docs/experiments/README.md) 保留可复算结果。
 - **协作模板：** [.github/](.github/) 包含用户故事、需求变更 Issue 模板、PR 模板和自动测试工作流。
 

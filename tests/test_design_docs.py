@@ -14,11 +14,13 @@ class DesignDocumentTests(unittest.TestCase):
     def test_required_design_artifacts_exist(self):
         for name in ("overview-design.md", "database-design.md", "openapi.yaml", "review-record.md"):
             self.assertTrue((DESIGN / name).is_file(), name)
+        all_adr_markdown = sorted((ROOT / "docs/adr").glob("*.md"))
         adrs = sorted((ROOT / "docs/adr").glob("ADR-*.md"))
         self.assertGreaterEqual(len(adrs), 1)
-        index = self.read(ROOT / "docs/adr/README.md")
+        self.assertEqual(all_adr_markdown, adrs)
+        overview = self.read(DESIGN / "overview-design.md")
         for adr in adrs:
-            self.assertIn(adr.name, index)
+            self.assertIn(adr.name, overview)
             body = self.read(adr)
             for heading in ("选了什么：", "为什么：", "放弃了什么："):
                 self.assertIn(heading, body, f"{adr.name} missing {heading}")
