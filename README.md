@@ -2,64 +2,70 @@
 
 > 基于 Git 历史挖掘的代码变更风险分析与审查决策支持系统
 >
-> 软件工程课程设计 · 四人小组 · 当前处于第五课分析成品收尾并准备第六课概要设计的阶段
+> 软件工程课程设计项目 · 四人小组 · 当前处于需求基线与分析建模阶段
 
-ChangeScope 面向多人 GitHub 协作场景：分析仓库历史提交和 Pull Request（PR）变更，提示历史上经常共同修改的文件，给出可解释的风险评分、审查员候选建议与人工反馈入口。实际评论、审批、合并和 CI 仍由 GitHub 完成；历史关联不等于缺陷，也不用于自动解决合并冲突。
+ChangeScope 面向多人 GitHub 协作场景：分析仓库历史提交与 Pull Request（PR）变更，提示历史上经常共同修改的关联文件，给出可解释的风险评分和审查员候选建议，帮助团队合理分配代码审查精力。
+
+**系统不做的事：** 不替代 GitHub 的代码评论、审批、合并与 CI，不自动解决合并冲突，也不把风险评分等同于缺陷结论。
 
 ## 当前状态
 
-| 产物 | 当前状态 | 入口 |
-| --- | --- | --- |
-| 项目章程与治理 | v0.2 工作稿，已整合原技术方案；人工审批待补 | [项目章程](docs/project/project-charter.md)、[团队分工](docs/project/team-roles.md)、[风险登记](docs/project/risk-register.md) |
-| 需求调研 | 有真实选题动机与事后回忆线索；**尚无真实外部访谈记录** | [调研报告与补证计划](docs/requirements/research/README.md) |
-| 需求基线 | SRS v1.0、25 条编号需求（22 功能 + 3 非功能）、评审记录、变更记录；真实证据与部分 Review 待补 | [SRS](docs/requirements/SRS_v1.0.md)、[评审记录](docs/requirements/SRS_review_record.md)、[变更记录](docs/requirements/change-log.md)、[v1.0 发布说明](docs/release/v1.0-release-notes.md) |
-| 用户故事与用例 | 25 条故事 Issue #1—#25 已创建并分配；22 个功能用例、3 个详细用例及活动图 | [用户故事总表](docs/requirements/user-stories.md)、[详细用例](docs/requirements/detailed-use-cases.md)、[全量用例图源](models/use-case-all.puml) |
-| 分析规约与模型 | 18 个分析类及 CRC 卡、2 张状态图、3 张顺序图；自动检查通过，**人工评审签字待补** | [需求分析规约与模型包 v1.0](docs/analysis-modeling.md) |
-| 需求追溯矩阵 v1 | 25 条需求逐项关联故事、用例/验证场景、模型元素和计划测试；真实调研证据列待补 | [追溯矩阵](docs/requirements/requirements-traceability.md) |
-| 技术原型与实验 | 本地 Git/SQLite 原型与离线排序实验可复现；不是完整 Web 系统 | [原型说明](prototype/README.md)、[实验汇总](docs/experiments/README.md) |
+| 产物 | 位置 | 状态 |
+|---|---|---|
+| 立项与技术方案 | [ChangeScope_Design.md](ChangeScope_Design.md) | 完成，随需求演进同步 |
+| 需求调研材料 | [docs/requirements/research/](docs/requirements/research/) | 真实访谈证据延期补充（REV-01） |
+| SRS 1.0 | [需求规格](docs/requirements/SRS_v1.0.md) · [评审记录](docs/requirements/SRS_review_record.md) | 组内评审结论已记录，正式交付见 [GitHub Releases](https://github.com/weisi9188-dot/Software_Engineering_Project/releases) |
+| 用例模型 | [models/](models/) | 22 个功能用例 + 3 份详细用例 |
+| 用户故事 | [docs/requirements/issue-drafts/](docs/requirements/issue-drafts/) | 25 条草稿（22 功能 + 3 非功能） |
+| 需求追溯矩阵 v1 | [docs/requirements/requirements-traceability.md](docs/requirements/requirements-traceability.md) | 25 条需求逐项关联模型元素和计划测试 |
+| 分析建模 v1.0 | [docs/analysis-modeling.md](docs/analysis-modeling.md) | 领域类图、状态图和关键用例顺序图 |
+| 需求变更通道 | [.github/ISSUE_TEMPLATE/change_request.yml](.github/ISSUE_TEMPLATE/change_request.yml) + [变更记录](docs/requirements/change-log.md) | 已建立 |
+| PR 文件核查原型 | [演示命令和架构](prototype/README.md) · [测试](tests/) · [双仓库排序实验](docs/experiments/ranking-by-file-type.md) | 核对固定版本的候选路径，保留改名证据，逐文件登记核查结论 |
 
-> **证据边界：** 当前需求是根据选题讨论、设计方案与事后回忆形成的待验证基线。不得把组内回忆写成正式访谈，不得声称评分或推荐已经提高审查效果。GitHub Release `v1.0` 是需求文档基线，不是可运行系统版本。
+> **证据边界：** 当前需求来自设计方案与组内选题讨论，尚不能声称已完成外部真实用户访谈。任何“用户验证”结论都必须有对应的访谈记录链接，不得补写或编造。
 
-## 项目文档
+## 文档索引
 
-- **需求与分析：** [SRS v1.0](docs/requirements/SRS_v1.0.md) · [用户故事 US01—US25](docs/requirements/user-stories.md) · [详细用例](docs/requirements/detailed-use-cases.md) · [追溯矩阵](docs/requirements/requirements-traceability.md) · [分析规约与模型](docs/analysis-modeling.md)
-- **调研与证据：** [调研报告与补证计划](docs/requirements/research/README.md) · [立项证据与初步线索](docs/requirements/research/origin-evidence.md) · [访谈提纲与模板](docs/requirements/research/interview-kit.md) · [访谈记录目录](docs/requirements/interview-records/README.md)
-- **项目管理：** [项目章程](docs/project/project-charter.md) · [团队分工](docs/project/team-roles.md) · [风险登记](docs/project/risk-register.md) · [需求评审记录](docs/requirements/SRS_review_record.md) · [需求变更记录](docs/requirements/change-log.md)
-- **模型与实验：** `models/` 保存 Mermaid/PlantUML 图源，`docs/analysis-modeling.md` 与 `docs/requirements/detailed-use-cases.md` 负责展示与说明；[离线实验](docs/experiments/README.md) 保留可复算结果。
-- **协作模板：** [.github/](.github/) 包含用户故事、需求变更 Issue 模板、PR 模板和自动测试工作流。
+- 需求规格：[SRS 1.0](docs/requirements/SRS_v1.0.md) · [发布说明](docs/release/v1.0-release-notes.md)
+- 用例与场景：[三个详细用例及活动图](docs/requirements/detailed-use-cases.md)、[用例图源](models/use-case-all.puml)
+- 用户故事索引：[user-stories-index.md](docs/requirements/user-stories-index.md)
+- 需求追溯：[requirements-traceability.md](docs/requirements/requirements-traceability.md)
+- 分析建模：[analysis-modeling.md](docs/analysis-modeling.md)
+- 需求变更：[change-log.md](docs/requirements/change-log.md)
+- 项目治理：[项目章程草案](docs/project/project-charter-draft.md)、[团队分工](docs/project/team-roles.md)、[风险登记](docs/project/risk-register.md)
+- 课堂展示：[CLASS3_DEMO.md](CLASS3_DEMO.md)、[START_HERE.md](START_HERE.md)
 
-## 目录结构
+## 编号体系
 
-```text
-docs/
-  project/             章程、分工、风险
-  requirements/        SRS、详细用例、故事、追溯、评审、变更
-    research/          调研入口、已有证据、访谈工具
-    interview-records/ 真实访谈记录归档位置
-  analysis-modeling.md 分析规约、完整 CRC 与内嵌模型
-  experiments/         离线实验说明与两份原始结果
-  release/             v1.0 需求基线发布说明
-models/                类图、状态图、顺序图、活动图、用例图源/预览
-prototype/             本地历史分析、风险报告与文件核查原型
-tests/                 原型、模型与文档一致性测试
-examples/              虚构演示数据与逐文件核查演示
-```
+| 前缀 | 含义 | 示例 |
+|---|---|---|
+| `USxx` | 用户故事（`US01`—`US22` 功能，`US23`—`US25` 非功能） | `US09` 查询历史关联文件 |
+| `FR-xx` | 功能需求 | `FR-09` |
+| `UCxx` | 业务用例 | `UC09` |
+| `NFR-xx` | 非功能需求（不是故事编号） | `NFR-01` 性能 |
+| `VT-NFRxx` / `TC-UCxx-nn` | 质量验证场景 / 计划测试 | `TC-UC09-01` |
+| `CR-xxx` | 需求变更记录 | `CR-001` |
 
-## 本地验证
+追溯链示例：`US09 → FR-09 → UC09 → 顺序图 UC09 → TC-UC09-01 → 访谈证据（待补）`。
 
-要求 Python 3.10+（CI 使用 3.12）和 Git；原型仅依赖标准库。
+## 本地运行
+
+原型只依赖 Python 标准库（建议 3.11+）：
 
 ```bash
 python -m unittest discover -s tests -v
+python -m prototype.cochange --input examples/sample_git_history.json --file src/auth.py --min-support 2
 python -m prototype.cochange --input examples/sample_git_history.json --pr-files src/auth.py src/permissions.py
-python -m examples.file_check_demo
 ```
 
-`examples/sample_git_history.json` 为虚构数据，只用于演示与测试，不能作为调研或真实效果证据。真实仓库操作见 [原型说明](prototype/README.md)。
+`examples/sample_git_history.json` 为虚构测试数据。用已合并 PR 的真实版本演示同步、分析和读报告，请见[原型使用说明](prototype/README.md)。本地文件建议已可运行，网页版、GitHub OAuth 和综合风险评估仍待实现。
 
-## 维护与协作规则
+## 协作流程
 
-1. **单一事实来源：** 用户故事统一维护于 `user-stories.md`；风险编号与 SRS 对齐；实验说明合并于 `docs/experiments/README.md`。修改模型、故事或需求时同步追溯矩阵并运行测试。
-2. **变更留痕：** 先建 Issue（故事用 `[Story]`，需求调整用 `[Change]`），从 `main` 新建分支，提交 PR；CI 与至少一名其他成员的真实 Review 通过后合并。不得直接推送 `main` 或倒签评审。
-3. **证据真实：** 真实访谈、评审、测试和 AI 使用记录由小组据实填写；AI 可辅助整理、检查和生成草稿，但须声明用途与人工把关，不能代替需求确认、架构签字或答辩理解。
-4. **当前优先事项：** 补真实调研证据与人工评审；随后完成第六课概要设计（架构、数据库 ER、API 契约、ADR）并按 PR 流程评审。
+1. 每个变更先开 Issue：需求故事用 `[Story]` 模板，需求调整用 `[Change]` 模板。
+2. 从 `main` 新建分支（如 `docs/xxx`、`feature/xxx`），禁止直接 push 到 `main`。
+3. 提交 PR，写明关联 Issue、验证方式与人工评审人；至少 1 位组员 Review 通过后合并。
+4. 需求变更合并后，在 [change-log.md](docs/requirements/change-log.md) 登记，并同步受影响的 FR / US / UC / 模型 / 测试。
+5. 需求基线以 GitHub Release `v1.0` 为准；定稿后变更仍需走 Issue + PR。
+
+> 评审口径：**可测试**（每条需求能变成一条测试）、**完整**（干系人都有对应需求）、**一致**（需求之间不冲突）。
