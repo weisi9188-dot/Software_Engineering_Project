@@ -1,0 +1,2157 @@
+openapi: 3.1.0
+info:
+  title: ChangeScope API
+  version: 0.1.0
+  description: |
+    ChangeScope 前端/后端对外 REST 契约（概要设计评审候选）。
+    认证使用服务端会话 Cookie；角色为 developer、reviewer、quality_admin，由后端按项目授权校验。
+    历史同步、风险分析、报告导出为异步任务，返回 202 与任务/报告 ID；固定输入重复请求应幂等复用。
+    外部 GitHub OAuth/REST 与内部模块端口不直接暴露给浏览器，边界见 docs/design/overview-design.md。
+servers:
+  - url: /api/v1
+    description: 同源 HTTPS API
+security:
+  - cookieAuth: []
+tags:
+  - name: 认证
+  - name: 项目与成员
+  - name: 仓库与历史
+  - name: PR 与风险分析
+  - name: 报告与关联文件
+  - name: 审查支持
+  - name: 规则与评价
+paths:
+  /auth/github/login:
+    get:
+      tags: [认证]
+      operationId: beginGithubLogin
+      summary: 发起 GitHub OAuth 授权码登录
+      security: []
+      responses:
+        '302':
+          description: 重定向到 GitHub OAuth 授权页并设置短期一次性 state
+          headers:
+            Location:
+              description: GitHub 授权 URL
+              schema:
+                type: string
+                format: uri
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /auth/github/callback:
+    get:
+      tags: [认证]
+      operationId: completeGithubLogin
+      summary: 处理 GitHub OAuth 回调
+      security: []
+      parameters:
+        - name: code
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: state
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        '302':
+          description: 登录成功后跳转前端并下发 HttpOnly 会话 Cookie；state 无效时不建立会话
+          headers:
+            Location:
+              description: 前端首页或错误提示页
+              schema:
+                type: string
+                format: uri
+            Set-Cookie:
+              description: 随机不透明会话 ID，HttpOnly、Secure、SameSite=Lax
+              schema:
+                type: string
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /auth/me:
+    get:
+      tags: [认证]
+      operationId: getCurrentUser
+      summary: 获取当前登录用户与可访问项目角色
+      responses:
+        '200':
+          description: 当前会话有效
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CurrentUser'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /auth/logout:
+    post:
+      tags: [认证]
+      operationId: logout
+      summary: 撤销当前服务端会话
+      responses:
+        '204':
+          description: 会话已撤销
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /projects:
+    get:
+      tags: [项目与成员]
+      operationId: listProjects
+      summary: 列出当前用户有权限访问的项目
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: 项目分页列表
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectPage'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags: [项目与成员]
+      operationId: createProject
+      summary: 创建分析项目并成为项目质量管理员
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProjectCreate'
+      responses:
+        '201':
+          description: 项目已创建
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Project'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+  /projects/{project_id}/members:
+    get:
+      tags: [项目与成员]
+      operationId: listProjectMembers
+      summary: 查看项目成员及角色
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+      responses:
+        '200':
+          description: 项目成员列表
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MembershipList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /projects/{project_id}/repositories:
+    get:
+      tags: [仓库与历史]
+      operationId: listProjectRepositories
+      summary: 列出项目已授权仓库
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+      responses:
+        '200':
+          description: 仓库列表
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RepositoryList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      tags: [仓库与历史]
+      operationId: authorizeRepository
+      summary: 选择并授权一个当前账户可访问的 GitHub 仓库
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RepositoryCreate'
+      responses:
+        '201':
+          description: 仓库已关联项目
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Repository'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+  /repositories/{repository_id}:
+    delete:
+      tags: [仓库与历史]
+      operationId: revokeRepository
+      summary: 撤销仓库授权；历史报告保留但立即禁止在线读取
+      parameters:
+        - $ref: '#/components/parameters/RepositoryId'
+      responses:
+        '204':
+          description: 授权已撤销
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /repositories/{repository_id}/syncs:
+    post:
+      tags: [仓库与历史]
+      operationId: startRepositorySync
+      summary: 初始化或增量更新仓库历史并生成固定快照
+      parameters:
+        - $ref: '#/components/parameters/RepositoryId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SyncCreate'
+      responses:
+        '202':
+          description: 同步任务已接受；相同幂等输入复用有活动任务
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SyncJob'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+  /sync-jobs/{job_id}:
+    get:
+      tags: [仓库与历史]
+      operationId: getSyncJob
+      summary: 查看同步任务状态、失败原因与重试次数
+      parameters:
+        - name: job_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: 同步任务
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SyncJob'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /sync-jobs/{job_id}/retry:
+    post:
+      tags: [仓库与历史]
+      operationId: retrySyncJob
+      summary: 重试失败的同步任务
+      parameters:
+        - name: job_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '202':
+          description: 任务重新进入 PENDING
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SyncJob'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /repositories/{repository_id}/snapshots:
+    get:
+      tags: [仓库与历史]
+      operationId: listHistorySnapshots
+      summary: 列出仓库可用历史快照，默认最新在前
+      parameters:
+        - $ref: '#/components/parameters/RepositoryId'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: 快照分页列表
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SnapshotPage'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /repositories/{repository_id}/pull-requests:
+    get:
+      tags: [PR 与风险分析]
+      operationId: listPullRequests
+      summary: 按授权仓库查看可分析的 PR 列表
+      parameters:
+        - $ref: '#/components/parameters/RepositoryId'
+        - name: state
+          in: query
+          schema:
+            type: string
+            enum: [open, closed, merged, all]
+            default: open
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: PR 分页列表
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PullRequestPage'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /pull-requests/{pull_request_id}/analyses:
+    post:
+      tags: [PR 与风险分析]
+      operationId: startPrAnalysis
+      summary: 对 PR 当前固定版本发起风险分析
+      parameters:
+        - $ref: '#/components/parameters/PullRequestId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AnalysisStartRequest'
+      responses:
+        '202':
+          description: 创建或复用固定输入的分析任务；replayed 表示复用已有任务或报告
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnalysisStartResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+  /analysis-jobs/{job_id}:
+    get:
+      tags: [PR 与风险分析]
+      operationId: getRiskAnalysisJob
+      summary: 查看风险分析任务状态、固定输入与失败原因
+      parameters:
+        - name: job_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: 风险分析任务
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RiskAnalysisJob'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /analysis-jobs/{job_id}/retry:
+    post:
+      tags: [PR 与风险分析]
+      operationId: retryRiskAnalysisJob
+      summary: 对失败任务按相同固定输入重试
+      parameters:
+        - name: job_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '202':
+          description: 任务重新进入 PENDING
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RiskAnalysisJob'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /analysis-jobs/{job_id}/abort:
+    post:
+      tags: [PR 与风险分析]
+      operationId: abortRiskAnalysisJob
+      summary: 放弃失败任务，不生成报告
+      parameters:
+        - name: job_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: 任务已进入 ABORTED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RiskAnalysisJob'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /risk-reports/{report_id}:
+    get:
+      tags: [报告与关联文件]
+      operationId: getRiskReport
+      summary: 查看固定输入的 PR 风险报告总览
+      parameters:
+        - $ref: '#/components/parameters/ReportId'
+      responses:
+        '200':
+          description: 风险报告；过期报告仍返回但明确 status 与原因
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RiskReport'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /risk-reports/{report_id}/factors:
+    get:
+      tags: [报告与关联文件]
+      operationId: listRiskFactors
+      summary: 查看风险评分各因素原始值、归一化值、权重与贡献
+      parameters:
+        - $ref: '#/components/parameters/ReportId'
+      responses:
+        '200':
+          description: 风险因素明细
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RiskFactorList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /risk-reports/{report_id}/related-files:
+    get:
+      tags: [报告与关联文件]
+      operationId: listRelatedFiles
+      summary: 查询与 PR 修改文件有历史共变更关系的其他文件
+      parameters:
+        - $ref: '#/components/parameters/ReportId'
+        - name: min_strength
+          in: query
+          description: 可选最小关联强度阈值，0 到 1
+          schema:
+            type: number
+            minimum: 0
+            maximum: 1
+        - name: top
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 20
+            default: 5
+      responses:
+        '200':
+          description: 关联文件候选；无结果表示没有符合条件的历史关联，不表示无风险
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RelatedFileList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+  /risk-reports/{report_id}/evidence:
+    get:
+      tags: [报告与关联文件]
+      operationId: getRelationEvidence
+      summary: 查看某候选文件关联所依据的历史提交
+      parameters:
+        - $ref: '#/components/parameters/ReportId'
+        - name: path
+          in: query
+          required: true
+          description: 报告候选中的目标文件路径
+          schema:
+            type: string
+            minLength: 1
+      responses:
+        '200':
+          description: 共同修改来源、比例、支持次数与历史提交证据
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EvidenceDetail'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+  /pull-requests/{pull_request_id}/risk-comparison:
+    get:
+      tags: [PR 与风险分析]
+      operationId: comparePullRequestVersions
+      summary: 比较同一 PR 两个固定版本的风险结果
+      parameters:
+        - $ref: '#/components/parameters/PullRequestId'
+        - name: from_version_id
+          in: query
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: to_version_id
+          in: query
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: 两版本固定快照与风险指标/分数差异
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RiskComparison'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+  /users/me/risk-reports:
+    get:
+      tags: [报告与关联文件]
+      operationId: listMyRiskReports
+      summary: 查看当前用户可访问 PR 的个人历史风险记录
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: 当前用户可见的历史报告分页
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RiskReportPage'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /repositories/{repository_id}/risk-queue:
+    get:
+      tags: [报告与关联文件]
+      operationId: getRiskReviewQueue
+      summary: 按最新有效风险结果展示待审查 PR 排序
+      parameters:
+        - $ref: '#/components/parameters/RepositoryId'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: 待审查 PR 风险队列；无有效报告的 PR 标记为 NO_RISK_DATA
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RiskQueuePage'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /risk-reports/{report_id}/reviewers:
+    get:
+      tags: [审查支持]
+      operationId: listReviewerRecommendations
+      summary: 获取报告对应 PR 的审查员候选排序
+      parameters:
+        - $ref: '#/components/parameters/ReportId'
+      responses:
+        '200':
+          description: 候选排序或数据不足状态；不推荐 PR 作者与无权限成员
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReviewerRecommendationList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /risk-reports/{report_id}/reviewers/{user_id}:
+    get:
+      tags: [审查支持]
+      operationId: getReviewerRecommendationDetail
+      summary: 查看某候选审查员的经验、活跃度、负载与推荐依据
+      parameters:
+        - $ref: '#/components/parameters/ReportId'
+        - name: user_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: 推荐依据
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReviewerRecommendationDetail'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /risk-reports/{report_id}/feedback:
+    post:
+      tags: [审查支持]
+      operationId: createRiskFeedback
+      summary: 记录审查员对整份风险提示有效性的反馈
+      parameters:
+        - $ref: '#/components/parameters/ReportId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FeedbackCreate'
+      responses:
+        '201':
+          description: 反馈已追加保存
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RiskFeedback'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+  /risk-reports/{report_id}/file-checks:
+    get:
+      tags: [审查支持]
+      operationId: listFileChecks
+      summary: 查看报告的逐文件核查记录
+      parameters:
+        - $ref: '#/components/parameters/ReportId'
+        - name: history
+          in: query
+          description: true 返回全部改判历史，false 仅返回每位核查人对每个文件的最新记录
+          schema:
+            type: boolean
+            default: false
+      responses:
+        '200':
+          description: 文件核查结果
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FileCheckList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      tags: [审查支持]
+      operationId: createFileCheck
+      summary: 登记或改判某候选关联文件的核查结果
+      parameters:
+        - $ref: '#/components/parameters/ReportId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FileCheckCreate'
+      responses:
+        '201':
+          description: 核查结论已追加保存
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FileCheck'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+  /projects/{project_id}/rule-sets:
+    get:
+      tags: [规则与评价]
+      operationId: listRuleSets
+      summary: 查看项目规则集及各版本状态
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+      responses:
+        '200':
+          description: 规则集列表
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RuleSetList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /rule-sets/{rule_set_id}/versions:
+    get:
+      tags: [规则与评价]
+      operationId: listRuleVersions
+      summary: 查看规则版本历史，旧版本保持可读
+      parameters:
+        - $ref: '#/components/parameters/RuleSetId'
+      responses:
+        '200':
+          description: 规则版本列表
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RuleVersionList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      tags: [规则与评价]
+      operationId: createRuleVersion
+      summary: 校验 S/H/C 权重并生成不可变的新规则版本
+      parameters:
+        - $ref: '#/components/parameters/RuleSetId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RuleVersionCreate'
+      responses:
+        '201':
+          description: 新规则版本已创建并成为活动版本
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RuleVersion'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+  /rule-sets/{rule_set_id}/versions/{version_id}/disable:
+    post:
+      tags: [规则与评价]
+      operationId: disableRuleVersion
+      summary: 禁用一个规则版本，使其报告标记失效
+      parameters:
+        - $ref: '#/components/parameters/RuleSetId'
+        - name: version_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: 规则版本已禁用
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RuleVersion'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /rule-comparisons:
+    post:
+      tags: [规则与评价]
+      operationId: compareRuleVersions
+      summary: 在相同 PR 版本与历史快照下比较两个规则版本
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RuleComparisonRequest'
+      responses:
+        '200':
+          description: 两版固定输入的分数与因素对比
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RuleComparison'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+  /projects/{project_id}/risk-trends:
+    get:
+      tags: [规则与评价]
+      operationId: getRiskTrends
+      summary: 查看项目授权范围内的风险分布趋势
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+        - $ref: '#/components/parameters/PeriodStart'
+        - $ref: '#/components/parameters/PeriodEnd'
+        - name: granularity
+          in: query
+          schema:
+            type: string
+            enum: [day, week, month]
+            default: week
+      responses:
+        '200':
+          description: 风险趋势；样本不足时明确样本数
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RiskTrendReport'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+  /projects/{project_id}/feedback-statistics:
+    get:
+      tags: [规则与评价]
+      operationId: getFeedbackStatistics
+      summary: 汇总报告反馈与逐文件核查的类别、数量和分母
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+        - $ref: '#/components/parameters/PeriodStart'
+        - $ref: '#/components/parameters/PeriodEnd'
+        - name: rule_version_id
+          in: query
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: 反馈统计；无样本时不返回误导性比例
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FeedbackStatistics'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+  /projects/{project_id}/reports:
+    post:
+      tags: [规则与评价]
+      operationId: createEvaluationReport
+      summary: 创建项目风险分析汇总导出报告
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExportCreate'
+      responses:
+        '202':
+          description: 导出任务已接受，初始状态为 PENDING
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EvaluationReport'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+  /evaluation-reports/{report_id}:
+    get:
+      tags: [规则与评价]
+      operationId: getEvaluationReport
+      summary: 查看导出报告状态与不可变汇总结果
+      parameters:
+        - $ref: '#/components/parameters/EvaluationReportId'
+      responses:
+        '200':
+          description: 报告状态或结果
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EvaluationReport'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /evaluation-reports/{report_id}/download:
+    get:
+      tags: [规则与评价]
+      operationId: downloadEvaluationReport
+      summary: 下载已完成的 Markdown 风险分析报告
+      parameters:
+        - $ref: '#/components/parameters/EvaluationReportId'
+      responses:
+        '200':
+          description: Markdown 报告文件
+          headers:
+            Content-Disposition:
+              schema:
+                type: string
+          content:
+            text/markdown:
+              schema:
+                type: string
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+components:
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: changescope_session
+      description: OAuth 成功后由后端设置的随机不透明 HttpOnly 会话 Cookie
+  parameters:
+    Page:
+      name: page
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        default: 1
+    Limit:
+      name: limit
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: 客户端生成的请求幂等键；相同用户与操作重放时返回同一资源/任务
+      schema:
+        type: string
+        format: uuid
+    ProjectId:
+      name: project_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    RepositoryId:
+      name: repository_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    PullRequestId:
+      name: pull_request_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    ReportId:
+      name: report_id
+      in: path
+      required: true
+      description: 风险报告 ID
+      schema:
+        type: string
+        format: uuid
+    RuleSetId:
+      name: rule_set_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    EvaluationReportId:
+      name: report_id
+      in: path
+      required: true
+      description: 评价/导出报告 ID
+      schema:
+        type: string
+        format: uuid
+    PeriodStart:
+      name: from
+      in: query
+      required: true
+      schema:
+        type: string
+        format: date
+    PeriodEnd:
+      name: to
+      in: query
+      required: true
+      schema:
+        type: string
+        format: date
+  responses:
+    BadRequest:
+      description: 请求参数格式错误
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Unauthorized:
+      description: 未登录、会话过期或 OAuth 授权失效
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Forbidden:
+      description: 当前项目角色无权执行该操作
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    NotFound:
+      description: 资源不存在或对当前用户不可见
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Conflict:
+      description: 当前资源状态不允许该操作，例如重复授权、任务状态非法或报告尚未就绪
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Unprocessable:
+      description: 业务校验失败，例如权重不合法、时间范围无效或文件不在报告候选中
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    ServiceUnavailable:
+      description: GitHub 或依赖服务暂时不可用，可按需重试
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+  schemas:
+    Error:
+      type: object
+      required: [code, message, request_id]
+      properties:
+        code:
+          type: string
+          example: FORBIDDEN
+        message:
+          type: string
+          example: 当前角色无权修改风险规则
+        request_id:
+          type: string
+          example: req_01J9ABC
+        details:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+    Role:
+      type: string
+      enum: [developer, reviewer, quality_admin]
+    UserSummary:
+      type: object
+      required: [user_id, github_login]
+      properties:
+        user_id:
+          type: string
+          format: uuid
+        github_login:
+          type: string
+        display_name:
+          type: [string, 'null']
+    CurrentUser:
+      type: object
+      required: [user, projects]
+      properties:
+        user:
+          $ref: '#/components/schemas/UserSummary'
+        projects:
+          type: array
+          items:
+            type: object
+            required: [project_id, name, roles]
+            properties:
+              project_id:
+                type: string
+                format: uuid
+              name:
+                type: string
+              roles:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Role'
+    ProjectCreate:
+      type: object
+      additionalProperties: false
+      required: [name]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        description:
+          type: string
+          maxLength: 1000
+    Project:
+      type: object
+      required: [project_id, name, created_at]
+      properties:
+        project_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        description:
+          type: [string, 'null']
+        created_at:
+          type: string
+          format: date-time
+    ProjectPage:
+      type: object
+      required: [items, page, limit, total]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Project'
+        page:
+          type: integer
+        limit:
+          type: integer
+        total:
+          type: integer
+    ProjectMembership:
+      type: object
+      required: [user, roles, status]
+      properties:
+        user:
+          $ref: '#/components/schemas/UserSummary'
+        roles:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/Role'
+        status:
+          type: string
+          enum: [ACTIVE, REVOKED]
+        joined_at:
+          type: string
+          format: date-time
+        revoked_at:
+          type: [string, 'null']
+          format: date-time
+    MembershipList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProjectMembership'
+    RepositoryCreate:
+      type: object
+      additionalProperties: false
+      required: [github_repo_id]
+      properties:
+        github_repo_id:
+          type: integer
+          description: GitHub 仓库不可变数字 ID；服务端再次核对当前用户与 Token 的访问权限
+    Repository:
+      type: object
+      required: [repository_id, github_repo_id, full_name, default_branch, authorization_status]
+      properties:
+        repository_id:
+          type: string
+          format: uuid
+        github_repo_id:
+          type: integer
+        full_name:
+          type: string
+        html_url:
+          type: string
+          format: uri
+        default_branch:
+          type: string
+        authorization_status:
+          type: string
+          enum: [ACTIVE, REVOKED]
+        last_synced_at:
+          type: [string, 'null']
+          format: date-time
+        added_at:
+          type: string
+          format: date-time
+    RepositoryList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Repository'
+    SyncCreate:
+      type: object
+      additionalProperties: false
+      required: [mode]
+      properties:
+        mode:
+          type: string
+          enum: [full, incremental]
+        target_ref:
+          type: string
+          description: 可选目标分支/引用，默认仓库默认分支
+        window_limit:
+          type: integer
+          minimum: 1
+          maximum: 10000
+          default: 300
+        max_files_per_commit:
+          type: integer
+          minimum: 1
+          maximum: 500
+          default: 30
+        min_support:
+          type: integer
+          minimum: 1
+          default: 2
+    SyncJob:
+      type: object
+      required: [job_id, repository_id, mode, status, attempt_count, created_at]
+      properties:
+        job_id:
+          type: string
+          format: uuid
+        repository_id:
+          type: string
+          format: uuid
+        mode:
+          type: string
+          enum: [full, incremental]
+        status:
+          type: string
+          enum: [PENDING, RUNNING, SUCCEEDED, FAILED, ABORTED]
+        attempt_count:
+          type: integer
+        new_commits:
+          type: [integer, 'null']
+        snapshot_id:
+          type: [string, 'null']
+          format: uuid
+        error_code:
+          type: [string, 'null']
+        error_message:
+          type: [string, 'null']
+        created_at:
+          type: string
+          format: date-time
+        started_at:
+          type: [string, 'null']
+          format: date-time
+        finished_at:
+          type: [string, 'null']
+          format: date-time
+    Snapshot:
+      type: object
+      required: [snapshot_id, repository_id, base_sha, commit_count, file_count, created_at]
+      properties:
+        snapshot_id:
+          type: string
+          format: uuid
+        repository_id:
+          type: string
+          format: uuid
+        base_sha:
+          type: string
+          pattern: '^[0-9a-f]{40}$'
+        window_limit:
+          type: integer
+        min_support:
+          type: integer
+        commit_count:
+          type: integer
+        file_count:
+          type: integer
+        created_at:
+          type: string
+          format: date-time
+    SnapshotPage:
+      type: object
+      required: [items, page, limit, total]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Snapshot'
+        page:
+          type: integer
+        limit:
+          type: integer
+        total:
+          type: integer
+    PullRequest:
+      type: object
+      required: [pull_request_id, repository_id, number, title, state, author_login, current_version]
+      properties:
+        pull_request_id:
+          type: string
+          format: uuid
+        repository_id:
+          type: string
+          format: uuid
+        number:
+          type: integer
+        title:
+          type: string
+        state:
+          type: string
+          enum: [OPEN, CLOSED, MERGED]
+        author_login:
+          type: string
+        current_version:
+          $ref: '#/components/schemas/PullRequestVersion'
+        latest_report_id:
+          type: [string, 'null']
+          format: uuid
+    PullRequestVersion:
+      type: object
+      required: [version_id, head_sha, base_sha, additions, deletions, changed_file_count, observed_at]
+      properties:
+        version_id:
+          type: string
+          format: uuid
+        head_sha:
+          type: string
+          pattern: '^[0-9a-f]{40}$'
+        base_sha:
+          type: string
+          pattern: '^[0-9a-f]{40}$'
+        additions:
+          type: integer
+        deletions:
+          type: integer
+        changed_file_count:
+          type: integer
+        observed_at:
+          type: string
+          format: date-time
+    PullRequestPage:
+      type: object
+      required: [items, page, limit, total]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/PullRequest'
+        page:
+          type: integer
+        limit:
+          type: integer
+        total:
+          type: integer
+    AnalysisStartRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        snapshot_id:
+          type: string
+          format: uuid
+          description: 可选；省略时由服务端选择兼容的最新可用快照
+        rule_version_id:
+          type: string
+          format: uuid
+          description: 可选；省略时使用项目当前活动规则版本
+    AnalysisStartResponse:
+      type: object
+      required: [job, replayed]
+      properties:
+        job:
+          $ref: '#/components/schemas/RiskAnalysisJob'
+        replayed:
+          type: boolean
+        report_id:
+          type: [string, 'null']
+          format: uuid
+    RiskAnalysisJob:
+      type: object
+      required: [job_id, pr_version_id, snapshot_id, rule_version_id, status, attempt_count, created_at]
+      properties:
+        job_id:
+          type: string
+          format: uuid
+        pr_version_id:
+          type: string
+          format: uuid
+        head_sha:
+          type: string
+          pattern: '^[0-9a-f]{40}$'
+        base_sha:
+          type: string
+          pattern: '^[0-9a-f]{40}$'
+        snapshot_id:
+          type: string
+          format: uuid
+        rule_version_id:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum: [PENDING, RUNNING, SUCCEEDED, FAILED, ABORTED]
+        attempt_count:
+          type: integer
+        report_id:
+          type: [string, 'null']
+          format: uuid
+        error_code:
+          type: [string, 'null']
+        error_message:
+          type: [string, 'null']
+        created_at:
+          type: string
+          format: date-time
+        started_at:
+          type: [string, 'null']
+          format: date-time
+        finished_at:
+          type: [string, 'null']
+          format: date-time
+    RiskFactor:
+      type: object
+      required: [factor_type, raw_value, normalized_value, weight, contribution]
+      properties:
+        factor_type:
+          type: string
+          enum: [SCALE, HISTORY, COCHANGE]
+        raw_value:
+          type: number
+        normalized_value:
+          type: number
+          minimum: 0
+          maximum: 1
+        weight:
+          type: number
+          minimum: 0
+          maximum: 1
+        contribution:
+          type: number
+          minimum: 0
+          maximum: 1
+          description: 归一化值乘以权重；总分为 100 × 各贡献之和
+    RiskReport:
+      type: object
+      required: [report_id, job_id, pull_request_id, status, score, level, created_at, factors]
+      properties:
+        report_id:
+          type: string
+          format: uuid
+        job_id:
+          type: string
+          format: uuid
+        pull_request_id:
+          type: string
+          format: uuid
+        pr_number:
+          type: integer
+        pr_version_id:
+          type: string
+          format: uuid
+        head_sha:
+          type: string
+        base_sha:
+          type: string
+        snapshot_id:
+          type: string
+          format: uuid
+        rule_version_id:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum: [CURRENT, STALE, INVALID]
+        stale_reason:
+          type: [string, 'null']
+        score:
+          type: number
+          minimum: 0
+          maximum: 100
+        level:
+          type: string
+          enum: [LOW, MEDIUM, HIGH, UNKNOWN]
+        created_at:
+          type: string
+          format: date-time
+        factors:
+          type: array
+          items:
+            $ref: '#/components/schemas/RiskFactor'
+    RiskFactorList:
+      type: object
+      required: [report_id, score, level, items]
+      properties:
+        report_id:
+          type: string
+          format: uuid
+        score:
+          type: number
+        level:
+          type: string
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/RiskFactor'
+    RelatedFile:
+      type: object
+      required: [target_path, source_path, co_change_count, source_change_count, strength, commit_shas, sample_limited]
+      properties:
+        target_path:
+          type: string
+        source_path:
+          type: string
+        co_change_count:
+          type: integer
+        source_change_count:
+          type: integer
+        strength:
+          type: number
+          minimum: 0
+          maximum: 1
+        commit_shas:
+          type: array
+          items:
+            type: string
+        sample_limited:
+          type: boolean
+          description: 来源修改次数不足 5 时提示小样本，不改变默认排序
+    RelatedFileList:
+      type: object
+      required: [report_id, status, items]
+      properties:
+        report_id:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum: [OK, NO_CHANGES, INSUFFICIENT_HISTORY, NO_MATCH]
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/RelatedFile'
+    EvidenceDetail:
+      type: object
+      required: [report_id, target_path, sources]
+      properties:
+        report_id:
+          type: string
+          format: uuid
+        target_path:
+          type: string
+        sources:
+          type: array
+          items:
+            type: object
+            required: [source_path, co_change_count, source_change_count, strength, commits]
+            properties:
+              source_path:
+                type: string
+              co_change_count:
+                type: integer
+              source_change_count:
+                type: integer
+              strength:
+                type: number
+              commits:
+                type: array
+                items:
+                  type: object
+                  required: [sha, committed_at]
+                  properties:
+                    sha:
+                      type: string
+                    committed_at:
+                      type: string
+                      format: date-time
+    RiskComparison:
+      type: object
+      required: [pull_request_id, from_version_id, to_version_id, from_report, to_report, score_delta]
+      properties:
+        pull_request_id:
+          type: string
+          format: uuid
+        from_version_id:
+          type: string
+          format: uuid
+        to_version_id:
+          type: string
+          format: uuid
+        from_report:
+          $ref: '#/components/schemas/RiskReport'
+        to_report:
+          $ref: '#/components/schemas/RiskReport'
+        score_delta:
+          type: number
+        factor_deltas:
+          type: array
+          items:
+            type: object
+            properties:
+              factor_type:
+                type: string
+              delta:
+                type: number
+    RiskReportPage:
+      type: object
+      required: [items, page, limit, total]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/RiskReport'
+        page:
+          type: integer
+        limit:
+          type: integer
+        total:
+          type: integer
+    RiskQueueItem:
+      type: object
+      required: [pull_request_id, number, title, risk_status]
+      properties:
+        pull_request_id:
+          type: string
+          format: uuid
+        number:
+          type: integer
+        title:
+          type: string
+        risk_status:
+          type: string
+          enum: [SCORED, NO_RISK_DATA, STALE]
+        latest_report_id:
+          type: [string, 'null']
+          format: uuid
+        score:
+          type: [number, 'null']
+        level:
+          type: [string, 'null']
+        reported_at:
+          type: [string, 'null']
+          format: date-time
+    RiskQueuePage:
+      type: object
+      required: [items, page, limit, total]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/RiskQueueItem'
+        page:
+          type: integer
+        limit:
+          type: integer
+        total:
+          type: integer
+    ReviewerRecommendationDetail:
+      type: object
+      required: [candidate, rank, match_score, experience_score, activity_score, load_score, reason_summary, file_experience]
+      properties:
+        candidate:
+          $ref: '#/components/schemas/UserSummary'
+        rank:
+          type: integer
+          minimum: 1
+        match_score:
+          type: number
+        experience_score:
+          type: number
+        activity_score:
+          type: number
+        load_score:
+          type: number
+        reason_summary:
+          type: string
+        file_experience:
+          type: array
+          items:
+            type: object
+            required: [path, activity_count]
+            properties:
+              path:
+                type: string
+              activity_count:
+                type: integer
+              last_active_at:
+                type: [string, 'null']
+                format: date-time
+    ReviewerRecommendationList:
+      type: object
+      required: [report_id, status, items]
+      properties:
+        report_id:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum: [OK, INSUFFICIENT_DATA]
+        message:
+          type: [string, 'null']
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReviewerRecommendationDetail'
+    FeedbackCreate:
+      type: object
+      additionalProperties: false
+      required: [verdict]
+      properties:
+        verdict:
+          type: string
+          enum: [EFFECTIVE, INEFFECTIVE, UNCERTAIN]
+        comment:
+          type: string
+          maxLength: 2000
+    RiskFeedback:
+      type: object
+      required: [feedback_id, report_id, reviewer, verdict, created_at]
+      properties:
+        feedback_id:
+          type: string
+          format: uuid
+        report_id:
+          type: string
+          format: uuid
+        reviewer:
+          $ref: '#/components/schemas/UserSummary'
+        verdict:
+          type: string
+          enum: [EFFECTIVE, INEFFECTIVE, UNCERTAIN]
+        comment:
+          type: [string, 'null']
+        created_at:
+          type: string
+          format: date-time
+    FileCheckCreate:
+      type: object
+      additionalProperties: false
+      required: [target_path, verdict]
+      properties:
+        target_path:
+          type: string
+          minLength: 1
+          description: 必须属于该固定报告的候选路径
+        verdict:
+          type: string
+          enum: [NEEDS_TESTS, NEEDS_CHANGE, NO_IMPACT, UNCERTAIN]
+        note:
+          type: string
+          maxLength: 2000
+    FileCheck:
+      type: object
+      required: [check_id, report_id, target_path, reviewer, verdict, created_at]
+      properties:
+        check_id:
+          type: integer
+        report_id:
+          type: string
+          format: uuid
+        target_path:
+          type: string
+        reviewer:
+          $ref: '#/components/schemas/UserSummary'
+        verdict:
+          type: string
+          enum: [NEEDS_TESTS, NEEDS_CHANGE, NO_IMPACT, UNCERTAIN]
+        note:
+          type: [string, 'null']
+        created_at:
+          type: string
+          format: date-time
+    FileCheckList:
+      type: object
+      required: [report_id, items]
+      properties:
+        report_id:
+          type: string
+          format: uuid
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/FileCheck'
+    RuleVersionCreate:
+      type: object
+      additionalProperties: false
+      required: [weight_scale, weight_history, weight_cochange, change_reason]
+      properties:
+        weight_scale:
+          type: number
+          minimum: 0
+          maximum: 1
+        weight_history:
+          type: number
+          minimum: 0
+          maximum: 1
+        weight_cochange:
+          type: number
+          minimum: 0
+          maximum: 1
+        change_reason:
+          type: string
+          minLength: 1
+          maxLength: 1000
+    RuleVersion:
+      type: object
+      required: [version_id, rule_set_id, version_no, weight_scale, weight_history, weight_cochange, status, created_by, created_at]
+      properties:
+        version_id:
+          type: string
+          format: uuid
+        rule_set_id:
+          type: string
+          format: uuid
+        version_no:
+          type: integer
+        weight_scale:
+          type: number
+        weight_history:
+          type: number
+        weight_cochange:
+          type: number
+        change_reason:
+          type: string
+        status:
+          type: string
+          enum: [ACTIVE, INACTIVE, DISABLED]
+        created_by:
+          $ref: '#/components/schemas/UserSummary'
+        created_at:
+          type: string
+          format: date-time
+        disabled_at:
+          type: [string, 'null']
+          format: date-time
+    RuleVersionList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/RuleVersion'
+    RuleSet:
+      type: object
+      required: [rule_set_id, project_id, name, versions]
+      properties:
+        rule_set_id:
+          type: string
+          format: uuid
+        project_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        versions:
+          type: array
+          items:
+            $ref: '#/components/schemas/RuleVersion'
+    RuleSetList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/RuleSet'
+    RuleComparisonRequest:
+      type: object
+      additionalProperties: false
+      required: [pull_request_id, pr_version_id, snapshot_id, base_rule_version_id, target_rule_version_id]
+      properties:
+        pull_request_id:
+          type: string
+          format: uuid
+        pr_version_id:
+          type: string
+          format: uuid
+        snapshot_id:
+          type: string
+          format: uuid
+        base_rule_version_id:
+          type: string
+          format: uuid
+        target_rule_version_id:
+          type: string
+          format: uuid
+    RuleComparison:
+      type: object
+      required: [pull_request_id, pr_version_id, snapshot_id, base, target, score_delta]
+      properties:
+        pull_request_id:
+          type: string
+          format: uuid
+        pr_version_id:
+          type: string
+          format: uuid
+        snapshot_id:
+          type: string
+          format: uuid
+        base:
+          $ref: '#/components/schemas/RuleComparisonResult'
+        target:
+          $ref: '#/components/schemas/RuleComparisonResult'
+        score_delta:
+          type: number
+    RuleComparisonResult:
+      type: object
+      required: [rule_version_id, score, level, factors]
+      properties:
+        rule_version_id:
+          type: string
+          format: uuid
+        score:
+          type: number
+        level:
+          type: string
+        factors:
+          type: array
+          items:
+            $ref: '#/components/schemas/RiskFactor'
+    RiskTrendReport:
+      type: object
+      required: [project_id, from, to, granularity, points]
+      properties:
+        project_id:
+          type: string
+          format: uuid
+        from:
+          type: string
+          format: date
+        to:
+          type: string
+          format: date
+        granularity:
+          type: string
+          enum: [day, week, month]
+        points:
+          type: array
+          items:
+            type: object
+            required: [period_start, period_end, sample_count, levels]
+            properties:
+              period_start:
+                type: string
+                format: date
+              period_end:
+                type: string
+                format: date
+              sample_count:
+                type: integer
+              levels:
+                type: object
+                additionalProperties:
+                  type: integer
+                description: 各风险等级的样本数；未确定等级时可用 UNKNOWN
+              rule_versions:
+                type: array
+                items:
+                  type: string
+                  format: uuid
+    FeedbackStatistics:
+      type: object
+      required: [project_id, from, to, sample_count, report_feedback, file_checks]
+      properties:
+        project_id:
+          type: string
+          format: uuid
+        from:
+          type: string
+          format: date
+        to:
+          type: string
+          format: date
+        sample_count:
+          type: integer
+        report_feedback:
+          type: object
+          additionalProperties:
+            type: integer
+          description: EFFECTIVE / INEFFECTIVE / UNCERTAIN 计数，分母为 sample_count
+        file_checks:
+          type: object
+          additionalProperties:
+            type: integer
+          description: 各核查结论计数
+    ExportCreate:
+      type: object
+      additionalProperties: false
+      required: [from, to]
+      properties:
+        from:
+          type: string
+          format: date
+        to:
+          type: string
+          format: date
+        rule_version_id:
+          type: string
+          format: uuid
+    EvaluationReport:
+      type: object
+      required: [report_id, project_id, report_type, status, parameters, generated_at]
+      properties:
+        report_id:
+          type: string
+          format: uuid
+        project_id:
+          type: string
+          format: uuid
+        report_type:
+          type: string
+          enum: [TREND, FEEDBACK_SUMMARY, EXPORT]
+        status:
+          type: string
+          enum: [PENDING, RUNNING, READY, FAILED]
+        parameters:
+          type: object
+          additionalProperties: true
+        metrics:
+          type: [object, 'null']
+          additionalProperties: true
+        download_url:
+          type: [string, 'null']
+          format: uri
+        error_message:
+          type: [string, 'null']
+        generated_at:
+          type: [string, 'null']
+          format: date-time
