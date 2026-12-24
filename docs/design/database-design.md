@@ -25,6 +25,7 @@ erDiagram
     PROJECT ||--o{ REPOSITORY : "包含"
     REPOSITORY ||--o{ HISTORY_SYNC_JOB : "同步任务"
     HISTORY_SYNC_JOB ||--o| HISTORY_SNAPSHOT : "成功生成"
+    HISTORY_SNAPSHOT ||--o{ HISTORY_SYNC_JOB : "成功任务指向"
     REPOSITORY ||--o{ HISTORY_SNAPSHOT : "拥有快照"
     REPOSITORY ||--o{ COMMIT_RECORD : "包含提交"
     COMMIT_RECORD ||--o{ COMMIT_FILE_CHANGE : "修改文件"
@@ -77,7 +78,7 @@ erDiagram
 | 表 | 关键字段 | 键、约束与说明 |
 | --- | --- | --- |
 | `repository` | `repository_id`、`project_id`、`github_repo_id`、`full_name`、`default_branch`、`authorization_status`、`added_by`、`last_synced_at`、`revoked_at` | `repository_id` PK；`UNIQUE(project_id, github_repo_id)`；撤销采用状态与时间，不物理删除历史报告 |
-| `history_sync_job` | `job_id`、`repository_id`、`requested_by`、`idempotency_key`、`mode`、`target_ref`、`resolved_base_sha`、`status`、`attempt_count`、`new_commit_count`、`error_code`、`error_message`、`created_at`、`started_at`、`finished_at` | `job_id` PK；`UNIQUE(repository_id,idempotency_key)`（空值除外）；`mode ∈ {full,incremental}`；`status ∈ {PENDING,RUNNING,SUCCEEDED,FAILED,ABORTED}`；计数非负；部分唯一索引限制每仓库同时只有一个活动任务；成功任务的 `snapshot_id` 由 `history_snapshot.source_job_id` 关联返回 |
+| `history_sync_job` | `job_id`、`repository_id`、`requested_by`、`idempotency_key`、`mode`、`target_ref`、`resolved_base_sha`、`window_limit`、`max_files_per_commit`、`min_support`、`snapshot_id`、`status`、`attempt_count`、`new_commit_count`、`error_code`、`error_message`、`created_at`、`started_at`、`finished_at` | `job_id` PK；`UNIQUE(repository_id,idempotency_key)`（空值除外）；`mode ∈ {full,incremental}`；`status ∈ {PENDING,RUNNING,SUCCEEDED,FAILED,ABORTED}`；窗口参数为正且范围与 OpenAPI 一致（默认 300/30/2）；`snapshot_id` 可空 FK 指向 `history_snapshot`（成功任务的结果；复用已有快照时也写入）；计数非负；部分唯一索引限制每仓库同时只有一个活动任务；`history_snapshot.source_job_id` 仍标识首次生成该快照的任务 |
 | `history_snapshot` | `snapshot_id`、`repository_id`、`source_job_id`、`base_sha`、`window_limit`、`max_files_per_commit`、`min_support`、`commit_count`、`file_count`、`created_at` | `snapshot_id` PK；`source_job_id` UNIQUE FK；`UNIQUE(repository_id,base_sha,window_limit,max_files_per_commit,min_support)`；创建后不可修改 |
 | `commit_record` | `commit_id`、`repository_id`、`commit_sha`、`committed_at`、`author_github_login`、`is_merge`、`changed_file_count` | `commit_id` PK；`UNIQUE(repository_id,commit_sha)`；同一提交只保存一份事实记录 |
 | `commit_file_change` | `commit_id`、`path`、`previous_path`、`change_type`、`additions`、`deletions` | PK(`commit_id,path`)；FK 提交级联；`change_type ∈ {ADDED,MODIFIED,DELETED,RENAMED}`；非负行数检查；`previous_path` 保存改名证据 |

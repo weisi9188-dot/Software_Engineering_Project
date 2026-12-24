@@ -4,7 +4,8 @@
 >
 > **状态：** 待组内与教师真实评审签字；自动检查与文档整理不代替人工评审。AI 辅助起草内容须在 AI 使用报告中披露。
 >
-> **配套文档：** [数据库设计](database-design.md) · [OpenAPI 契约](openapi.yaml) · [设计评审记录](review-record.md)
+> **配套文档：** [数据库设计](database-design.md) · [OpenAPI 契约](openapi.yaml) · [设计评审记录](review-record.md) · [构件级详细设计](detailed-design.md) · [测试计划](test-plan.md)
+> **迭代计划：** [M1/M2 迭代计划与 Milestone 规划](../project/iteration-plan.md)（初拟，待第 7 课评审）
 > **架构决策：** [ADR-001 模块化单体](../adr/ADR-001-modular-monolith.md) · [ADR-002 PostgreSQL](../adr/ADR-002-postgresql.md) · [ADR-003 REST/OpenAPI](../adr/ADR-003-rest-openapi.md) · [ADR-004 OAuth/会话](../adr/ADR-004-github-oauth-session.md)
 
 ## 1. 目标、范围与约束
@@ -131,7 +132,37 @@ flowchart LR
 
 ## 6. 部署与运行视图
 
-课程部署使用 Docker Compose：`web` 提供构建后的静态 SPA；`api` 运行 FastAPI；`worker` 使用同一后端镜像启动 worker 入口；`db` 为 PostgreSQL 并挂载持久卷。生产/演示环境通过环境变量提供 OAuth Client、数据库连接与加密主密钥，不写入仓库。详细服务器/网络拓扑、部署步骤、回滚与监控将在第 7 课部署图和运维文档中展开；本规约先固定进程和依赖边界。
+课程部署图（单机 Docker Compose 演示环境）如下；图源见 [deployment-diagram.mmd](../../models/deployment/deployment-diagram.mmd)。
+
+```mermaid
+flowchart LR
+    User["用户<br/>浏览器（Vue 3 SPA）"]
+
+    subgraph Host["课程部署主机（Docker Compose）"]
+        subgraph Edge["对外入口区（仅暴露 HTTPS 443）"]
+            Web["web 容器<br/>静态 SPA + /api/v1 同源反向代理"]
+        end
+        subgraph Internal["内部服务网络（不直接暴露公网）"]
+            API["api 容器<br/>FastAPI :8000"]
+            Worker["worker 容器<br/>同步 / 分析任务<br/>无入站端口"]
+            DB[("db 容器<br/>PostgreSQL :5432<br/>持久卷")]
+        end
+    end
+
+    GH["GitHub<br/>OAuth / REST API / 只读 Git"]
+
+    User -->|"HTTPS 443"| Web
+    Web -->|"/api/v1 反向代理"| API
+    API -->|"SQL（内网）"| DB
+    Worker -->|"SQL（内网）"| DB
+    API -->|"HTTPS 出站（OAuth / REST）"| GH
+    Worker -->|"HTTPS 出站（只读 Git / REST）"| GH
+```
+
+- **网络边界：** 只暴露 `web` 的 HTTPS 443；`api`、`worker`、`db` 位于内部服务网络，不对公网暴露端口；浏览器不直接连接数据库。
+- **进程与持久化：** `web` 提供构建后的静态 SPA 和同源 `/api/v1` 反向代理；`api` 运行 FastAPI；`worker` 使用同一后端镜像启动 worker 入口、无入站端口；`db` 为 PostgreSQL 并挂载持久卷。
+- **外部与秘密：** GitHub OAuth、REST API 和只读 Git 通过 HTTPS 出站；OAuth Client、数据库连接、加密主密钥通过环境变量/秘密机制提供，不写入仓库、日志或镜像。
+- **环境边界：** 这是课程演示用单机部署，不宣称生产级高可用；实际服务器地址、端口、部署步骤、回滚和监控在部署/运维文档中补充，不把演示部署结果当作生产验证。
 
 ## 7. 需求到设计映射
 
@@ -166,3 +197,5 @@ flowchart LR
 ## 8. 评审与签字
 
 评审检查项、自检结果和真实签字栏见 [概要设计评审记录](review-record.md)。当前文档为评审候选；只有完成组内与教师真实评审后才能标记“已通过”。
+
+构件级展开见 [详细设计规约](detailed-design.md)，对应的测试与迭代安排分别见 [测试计划](test-plan.md)、[迭代计划](../project/iteration-plan.md)；这些文档同样处于评审候选状态，不因本文已引用而视为已签字。
