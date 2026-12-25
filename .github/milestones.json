@@ -1,0 +1,19 @@
+{
+  "repository": "weisi9188-dot/Software_Engineering_Project",
+  "milestones": [
+    {
+      "key": "M1",
+      "title": "M1 垂直切片：固定报告与历史关联",
+      "description": "审查员通过 GitHub 登录后，打开固定输入报告，查看历史关联文件及提交证据。范围：US01 登录、US09 关联文件、US10 证据；演示仓库、固定快照、PR 版本、规则版本与报告由可复跑种子命令通过正式领域服务生成。验收：关联强度与支持次数正确（N(A,B)/N(A)）、排除 PR 已修改文件、Top-5、证据 SHA/时间、空状态、401/403、CI 通过。M1 是技术切片，不单独发布。详见 docs/project/iteration-plan.md 与 docs/design/test-plan.md。",
+      "due_on": "2026-12-31T15:59:59Z",
+      "issues": [1, 9, 10]
+    },
+    {
+      "key": "M2",
+      "title": "M2 真实接入与可信报告",
+      "description": "质量管理员授权 GitHub 仓库并执行全量/增量历史同步；开发人员浏览 PR 并对固定 PR 版本发起分析；worker 生成带固定输入、分数和因素的报告；重复请求复用任务/报告；head 或 base 变化后旧报告标 STALE 且保留；失败可重试/放弃；三角色 RBAC。范围：US02—US07。验收与测试见 docs/project/iteration-plan.md 与 docs/design/test-plan.md。",
+      "due_on": "2027-01-07T15:59:59Z",
+      "issues": [2, 3, 4, 5, 6, 7]
+    }
+  ]
+}

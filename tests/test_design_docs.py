@@ -1,4 +1,5 @@
 from pathlib import Path
+import json
 import re
 import unittest
 
@@ -12,7 +13,10 @@ class DesignDocumentTests(unittest.TestCase):
         return path.read_text(encoding="utf-8")
 
     def test_required_design_artifacts_exist(self):
-        for name in ("overview-design.md", "database-design.md", "openapi.yaml", "review-record.md"):
+        for name in (
+            "overview-design.md", "database-design.md", "openapi.yaml", "review-record.md",
+            "detailed-design.md", "test-plan.md", "review-record-07.md",
+        ):
             self.assertTrue((DESIGN / name).is_file(), name)
         all_adr_markdown = sorted((ROOT / "docs/adr").glob("*.md"))
         adrs = sorted((ROOT / "docs/adr").glob("ADR-*.md"))
@@ -25,9 +29,44 @@ class DesignDocumentTests(unittest.TestCase):
             for heading in ("选了什么：", "为什么：", "放弃了什么："):
                 self.assertIn(heading, body, f"{adr.name} missing {heading}")
 
+        detailed = self.read(DESIGN / "detailed-design.md")
+        for token in (
+            "CoChangeQueryPort", "RiskAnalysisJob", "history", "analysis",
+            "RepositoryAccessPort", "PullRequestSyncService", "GitHubPullRequestSourcePort",
+            "snapshot_created_at",
+        ):
+            self.assertIn(token, detailed)
+        openapi = self.read(DESIGN / "openapi.yaml")
+        self.assertIn("snapshot_created_at", openapi)
+        iteration = self.read(ROOT / "docs/project/iteration-plan.md")
+        for token in ("M1", "M2", "2026-12-31", "2027-01-07", "US09", "合计两周"):
+            self.assertIn(token, iteration)
+        test_plan = self.read(DESIGN / "test-plan.md")
+        for token in (
+            "UT-HIST-01", "IT-ANALYSIS-01", "E2E-M1-01", "PT-NFR01-01",
+            "覆盖率", "客户视角",
+        ):
+            self.assertIn(token, test_plan)
+        for model in (
+            "models/component/component-diagram.mmd",
+            "models/deployment/deployment-diagram.mmd",
+        ):
+            self.assertTrue((ROOT / model).is_file(), model)
+        review_07 = self.read(DESIGN / "review-record-07.md")
+        self.assertIn("待真实评审", review_07)
+        milestones = json.loads(self.read(ROOT / ".github/milestones.json"))
+        self.assertEqual(
+            [item["title"] for item in milestones["milestones"]],
+            ["M1 垂直切片：固定报告与历史关联", "M2 真实接入与可信报告"],
+        )
+        self.assertTrue(all(item["issues"] for item in milestones["milestones"]))
+
     def test_overview_covers_architecture_database_api_and_requirements(self):
         overview = self.read(DESIGN / "overview-design.md")
-        for token in ("模块化单体", "flowchart LR", "PostgreSQL", "database-design.md", "openapi.yaml", "review-record.md"):
+        for token in (
+            "模块化单体", "flowchart LR", "PostgreSQL", "database-design.md", "openapi.yaml",
+            "review-record.md", "deployment-diagram.mmd", "部署图",
+        ):
             self.assertIn(token, overview)
         for number in range(1, 23):
             self.assertIn(f"FR-{number:02d}", overview)

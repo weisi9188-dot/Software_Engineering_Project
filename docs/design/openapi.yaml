@@ -513,11 +513,12 @@ paths:
         - $ref: '#/components/parameters/ReportId'
         - name: min_strength
           in: query
-          description: 可选最小关联强度阈值，0 到 1
+          description: 可选最小关联强度阈值，0 到 1；省略时为 0
           schema:
             type: number
             minimum: 0
             maximum: 1
+            default: 0
         - name: top
           in: query
           schema:
@@ -1492,7 +1493,7 @@ components:
         rule_version_id:
           type: string
           format: uuid
-          description: 可选；省略时使用项目当前活动规则版本
+          description: 可选；省略时仅当项目恰有一个 ACTIVE 规则版本才自动采用，多个活动版本时返回 409 并要求显式指定
     AnalysisStartResponse:
       type: object
       required: [job, replayed]
@@ -1571,7 +1572,7 @@ components:
           description: 归一化值乘以权重；总分为 100 × 各贡献之和
     RiskReport:
       type: object
-      required: [report_id, job_id, pull_request_id, status, score, level, created_at, factors]
+      required: [report_id, job_id, pull_request_id, pr_version_id, head_sha, base_sha, snapshot_id, snapshot_created_at, rule_version_id, status, score, level, created_at, factors]
       properties:
         report_id:
           type: string
@@ -1594,6 +1595,10 @@ components:
         snapshot_id:
           type: string
           format: uuid
+        snapshot_created_at:
+          type: string
+          format: date-time
+          description: 报告固定历史快照的生成时间，用于展示输入新鲜度；与报告 created_at 不同
         rule_version_id:
           type: string
           format: uuid
