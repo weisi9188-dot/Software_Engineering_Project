@@ -17,7 +17,7 @@ ChangeScope 面向多人 GitHub 协作场景：分析仓库历史提交和 Pull 
 | 分析规约与模型 | 18 个分析类及 CRC 卡、2 张状态图、3 张顺序图；自动检查通过，**人工评审签字待补** | [需求分析规约与模型包 v1.0](docs/analysis-modeling.md) |
 | 需求追溯矩阵 v1 | 25 条需求逐项关联故事、用例/验证场景、模型元素和计划测试；真实调研证据列待补 | [追溯矩阵](docs/requirements/requirements-traceability.md) |
 | 概要设计与 ADR | 第六课候选：模块化单体、数据库 ER、OpenAPI 3.1、4 条 ADR 与需求映射；**待真实评审签字** | [概要设计总入口](docs/design/overview-design.md) · [ADR 决策](docs/adr/) |
-| 详细设计与迭代准备 | 第 7 课候选：`history`/`analysis` 构件级详细设计、部署图、M1/M2（合计两周）迭代计划、测试计划和评审记录；**待真实评审签字**；初拟日期与 GitHub Milestone 创建待确认 | [详细设计](docs/design/detailed-design.md) · [概要设计部署图](docs/design/overview-design.md#6-部署与运行视图) · [迭代计划](docs/project/iteration-plan.md) · [测试计划](docs/design/test-plan.md) · [第7课评审记录](docs/design/review-record-07.md) |
+| 详细设计与迭代准备 | 第 7 课候选：`history`/`analysis` 构件级详细设计、部署图、M1/M2（合计两周）迭代计划、测试计划和评审记录；B（王耀增）已提交“修改后通过”书面意见，**其余组内评审与教师签字待补**；初拟日期与 GitHub Milestone 创建待确认 | [详细设计](docs/design/detailed-design.md) · [概要设计部署图](docs/design/overview-design.md#6-部署与运行视图) · [迭代计划](docs/project/iteration-plan.md) · [测试计划](docs/design/test-plan.md) · [第7课评审记录](docs/design/review-record-07.md) |
 | 技术原型与实验 | 本地 Git/SQLite 原型与离线排序实验可复现；不是完整 Web 系统 | [原型说明](prototype/README.md)、[实验汇总](docs/experiments/README.md) |
 
 > **证据边界：** 当前需求是根据选题讨论、设计方案与事后回忆形成的待验证基线。不得把组内回忆写成正式访谈，不得声称评分或推荐已经提高审查效果。GitHub Release `v1.0` 是需求文档基线，不是可运行系统版本。第 7 课计划中的日期为初拟，须经教师确认；GitHub Milestones 是否已创建以仓库页面为准。
