@@ -1,0 +1,24 @@
+%% ChangeScope 部署图（课程部署：单机 Docker Compose + 外部 GitHub）
+%% 对应文档：docs/design/overview-design.md 第 6 节
+flowchart LR
+    User["用户<br/>浏览器（Vue 3 SPA）"]
+
+    subgraph Host["课程部署主机（Docker Compose）"]
+        subgraph Edge["对外入口区（仅暴露 HTTPS 443）"]
+            Web["web 容器<br/>静态 SPA + /api/v1 同源反向代理"]
+        end
+        subgraph Internal["内部服务网络（不直接暴露公网）"]
+            API["api 容器<br/>FastAPI :8000"]
+            Worker["worker 容器<br/>同步 / 分析任务<br/>无入站端口"]
+            DB[("db 容器<br/>PostgreSQL :5432<br/>持久卷")]
+        end
+    end
+
+    GH["GitHub<br/>OAuth / REST API / 只读 Git"]
+
+    User -->|"HTTPS 443"| Web
+    Web -->|"/api/v1 反向代理"| API
+    API -->|"SQL（内网）"| DB
+    Worker -->|"SQL（内网）"| DB
+    API -->|"HTTPS 出站（OAuth / REST）"| GH
+    Worker -->|"HTTPS 出站（只读 Git / REST）"| GH

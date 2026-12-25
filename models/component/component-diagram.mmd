@@ -1,0 +1,59 @@
+%% ChangeScope 构件级详细设计：history / analysis 与运行边界
+%% 对应文档：docs/design/detailed-design.md 第 2.1 节
+flowchart LR
+    UI["Vue 3 SPA<br/>PR 审查页 / 关联文件 / 证据"]
+    API["FastAPI 接口层<br/>会话 / RBAC / DTO"]
+    WK["Worker 进程<br/>同步与分析任务"]
+
+    subgraph HIST["history 构件（拥有仓库、快照与索引）"]
+        HA["HistoryApplicationService<br/>仓库授权/同步/快照读取"]
+        SB["SnapshotBuilder + CoChangeIndexer"]
+        CQ["CoChangeQueryService"]
+        RA["RepositoryAccessPort<br/>授权状态"]
+        GA["GitHistoryAdapter"]
+        GRA["GitHubRepositoryAccessPort"]
+        HA --> SB
+        HA --> GA
+        HA --> GRA
+    end
+
+    subgraph ANA["analysis 构件（拥有 PR、任务与报告）"]
+        AA["AnalysisApplicationService<br/>发起/重试/放弃与报告查询"]
+        PR["PullRequestSyncService / StalenessChecker"]
+        PF["PullRequestRefreshRunner<br/>周期刷新"]
+        GPS["GitHubPullRequestSourcePort<br/>/ GitHubRefPort"]
+        RJ["RiskJobRunner"]
+        SP["ScoringPolicy"]
+        AA --> PR
+        PF --> PR
+        PR --> GPS
+        RJ --> SP
+    end
+
+    subgraph SUP["其他模块（概要设计粒度）"]
+        IAM["iam<br/>会话与项目 RBAC"]
+        RULES["rules<br/>只读规则版本"]
+    end
+
+    GH["GitHub REST / 只读 Git"]
+    DB[("PostgreSQL")]
+
+    UI --> API
+    API --> IAM
+    API --> HA
+    API --> AA
+    WK --> HA
+    WK --> RJ
+    WK --> PF
+    GA --> GH
+    GRA --> GH
+    GPS --> GH
+    AA -->|"SnapshotQueryPort / CoChangeQueryPort"| CQ
+    AA -->|"RepositoryAccessPort"| RA
+    RJ -->|"CoChangeQueryPort"| CQ
+    RJ -->|"RuleVersionQueryPort"| RULES
+    HA --> DB
+    CQ --> DB
+    RA --> DB
+    AA --> DB
+    RJ --> DB
