@@ -14,10 +14,10 @@ ChangeScope 面向多人 GitHub 协作场景：分析仓库历史提交和 Pull 
 | 需求调研 | 有真实选题动机与事后回忆线索；**尚无真实外部访谈记录** | [调研报告与补证计划](docs/requirements/research/README.md) |
 | 需求基线 | SRS v1.0、25 条编号需求（22 功能 + 3 非功能）、评审记录、变更记录；真实证据与部分 Review 待补 | [SRS](docs/requirements/SRS_v1.0.md)、[评审记录](docs/requirements/SRS_review_record.md)、[变更记录](docs/requirements/change-log.md)、[v1.0 发布说明](docs/release/v1.0-release-notes.md) |
 | 用户故事与用例 | 25 条故事 Issue #1—#25 已创建并分配；22 个功能用例、3 个详细用例及活动图 | [用户故事总表](docs/requirements/user-stories.md)、[详细用例](docs/requirements/detailed-use-cases.md)、[全量用例图源](models/use-case-all.puml) |
-| 分析规约与模型 | 18 个分析类及 CRC 卡、2 张状态图、3 张顺序图；自动检查通过，**人工评审签字待补** | [需求分析规约与模型包 v1.0](docs/analysis-modeling.md) |
+| 分析规约与模型 | 18 个分析类及 CRC 卡、2 张状态图、3 张顺序图；C 已评审，A 已复核 UC06，待第二位独立评审人与教师签字 | [需求分析规约与模型包 v1.0](docs/analysis-modeling.md) |
 | 需求追溯矩阵 v1 | 25 条需求逐项关联故事、用例/验证场景、模型元素和计划测试；真实调研证据列待补 | [追溯矩阵](docs/requirements/requirements-traceability.md) |
-| 概要设计与 ADR | 第六课候选：模块化单体、数据库 ER、OpenAPI 3.1、4 条 ADR 与需求映射；**待真实评审签字** | [概要设计总入口](docs/design/overview-design.md) · [ADR 决策](docs/adr/) |
-| 详细设计与迭代准备 | 第 7 课候选：`history`/`analysis` 构件级详细设计、部署图、M1/M2（合计两周）迭代计划、测试计划和评审记录；**待真实评审签字**；初拟日期与 GitHub Milestone 创建待确认 | [详细设计](docs/design/detailed-design.md) · [概要设计部署图](docs/design/overview-design.md#6-部署与运行视图) · [迭代计划](docs/project/iteration-plan.md) · [测试计划](docs/design/test-plan.md) · [第7课评审记录](docs/design/review-record-07.md) |
+| 概要设计与 ADR | 第六课候选：模块化单体、数据库 ER、OpenAPI 3.1、4 条 ADR 与需求映射。A 已签署个人意见，暂缓定稿 | [概要设计总入口](docs/design/overview-design.md) · [ADR 决策](docs/adr/) |
+| 详细设计与迭代准备 | 第 7 课候选：`history`/`analysis` 构件级详细设计、部署图、M1/M2（合计两周）迭代计划、测试计划和评审记录；A 已签署个人意见，待修改复核。两项 Milestone 已关联 9 条 Issue，日期待确认 | [详细设计](docs/design/detailed-design.md) · [概要设计部署图](docs/design/overview-design.md#6-部署与运行视图) · [迭代计划](docs/project/iteration-plan.md) · [测试计划](docs/design/test-plan.md) · [第7课评审记录](docs/design/review-record-07.md) |
 | 技术原型与实验 | 本地 Git/SQLite 原型与离线排序实验可复现；不是完整 Web 系统 | [原型说明](prototype/README.md)、[实验汇总](docs/experiments/README.md) |
 
 > **证据边界：** 当前需求是根据选题讨论、设计方案与事后回忆形成的待验证基线。不得把组内回忆写成正式访谈，不得声称评分或推荐已经提高审查效果。GitHub Release `v1.0` 是需求文档基线，不是可运行系统版本。第 7 课计划中的日期为初拟，须经教师确认；GitHub Milestones 是否已创建以仓库页面为准。
@@ -71,4 +71,4 @@ python scripts/sync_github_milestones.py   # 仅展示 GitHub Milestone 计划�
 1. **单一事实来源：** 用户故事统一维护于 `user-stories.md`；风险编号与 SRS 对齐；实验说明合并于 `docs/experiments/README.md`。修改模型、故事或需求时同步追溯矩阵并运行测试。
 2. **变更留痕：** 先建 Issue（故事用 `[Story]`，需求调整用 `[Change]`），从 `main` 新建分支，提交 PR；CI 与至少一名其他成员的真实 Review 通过后合并。不得直接推送 `main` 或倒签评审。
 3. **证据真实：** 真实访谈、评审、测试和 AI 使用记录由小组据实填写；AI 可辅助整理、检查和生成草稿，但须声明用途与人工把关，不能代替需求确认、架构签字或答辩理解。
-4. **当前优先事项：** 组织第 7 课详细设计、迭代计划和测试计划的真实评审并取得签字，确认 M1/M2 日期与两周总周期；由有权限成员创建并核对 GitHub Milestones 与 Issue 关联，随后启动 M1 垂直切片编码。继续补真实调研证据与既有评审签字；部署图候选已补在概要设计第 6 节，待评审确认。
+4. **当前优先事项：** 按[第六课评审单](docs/design/review-record.md)和[第七课评审单](docs/design/review-record-07.md)修订并复核，补齐其他评审意见与教师签字。[M1](https://github.com/weisi9188-dot/Software_Engineering_Project/milestone/1)、[M2](https://github.com/weisi9188-dot/Software_Engineering_Project/milestone/2) 已创建，需核实投入和验收安排。真实调研和历史同伴评审证据继续跟踪。

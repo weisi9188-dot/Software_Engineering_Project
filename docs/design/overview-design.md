@@ -2,10 +2,10 @@
 
 > **文档编号：** CS-DD-001 ｜ **日期：** 2026-12-17 ｜ **课程节点：** 第 6 课概要设计
 >
-> **状态：** 待组内与教师真实评审签字；自动检查与文档整理不代替人工评审。AI 辅助起草内容须在 AI 使用报告中披露。
+> **状态：** 余浩然已签署个人意见，暂缓定稿。待修订复核、另一位组员评审和教师确认。AI 辅助起草内容须在 AI 使用报告中披露。
 >
 > **配套文档：** [数据库设计](database-design.md) · [OpenAPI 契约](openapi.yaml) · [设计评审记录](review-record.md) · [构件级详细设计](detailed-design.md) · [测试计划](test-plan.md)
-> **迭代计划：** [M1/M2 迭代计划与 Milestone 规划](../project/iteration-plan.md)（初拟，待第 7 课评审）
+> **迭代计划：** [M1/M2 迭代计划与 Milestone 规划](../project/iteration-plan.md)（初拟，评审进行中）
 > **架构决策：** [ADR-001 模块化单体](../adr/ADR-001-modular-monolith.md) · [ADR-002 PostgreSQL](../adr/ADR-002-postgresql.md) · [ADR-003 REST/OpenAPI](../adr/ADR-003-rest-openapi.md) · [ADR-004 OAuth/会话](../adr/ADR-004-github-oauth-session.md)
 
 ## 1. 目标、范围与约束
@@ -196,6 +196,6 @@ flowchart LR
 
 ## 8. 评审与签字
 
-评审检查项、自检结果和真实签字栏见 [概要设计评审记录](review-record.md)。当前文档为评审候选；只有完成组内与教师真实评审后才能标记“已通过”。
+评审检查项、自检结果和真实签字栏见 [概要设计评审记录](review-record.md)。余浩然支持 ADR-001～004 的方向，请在定稿前统一仓库授权、错误响应和数据删除要求。签字与复核条件见评审记录第 4.1 节。
 
 构件级展开见 [详细设计规约](detailed-design.md)，对应的测试与迭代安排分别见 [测试计划](test-plan.md)、[迭代计划](../project/iteration-plan.md)；这些文档同样处于评审候选状态，不因本文已引用而视为已签字。
