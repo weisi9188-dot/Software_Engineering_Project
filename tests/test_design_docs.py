@@ -1,6 +1,7 @@
 from pathlib import Path
 import json
 import re
+import sqlite3
 import unittest
 
 
@@ -78,14 +79,46 @@ class DesignDocumentTests(unittest.TestCase):
             self.assertIn(token, database)
         dictionary = database.split("## 3. 表字典与约束", 1)[1].split("## 4.", 1)[0]
         tables = re.findall(r"^\| .([a-z_]+). \|", dictionary, re.M)
-        self.assertEqual(len(tables), 28)
+        self.assertEqual(len(tables), 30)
         self.assertEqual(len(tables), len(set(tables)))
         for table in (
             "app_user", "project_membership", "repository", "history_snapshot", "cochange_relation",
-            "risk_rule_set", "rule_version", "risk_analysis_job", "risk_assessment", "file_check",
+            "risk_rule_set", "rule_version", "scoring_policy", "analysis_request", "risk_analysis_job", "risk_assessment", "file_check",
             "evaluation_report",
         ):
             self.assertIn(table, database)
+
+    def test_analysis_index_preserves_aborted_jobs_and_prevents_duplicate_work(self):
+        # Exercise the portable partial index only. PostgreSQL migration is tested separately.
+        database = self.read(DESIGN / "database-design.md")
+        index = re.search(r"CREATE UNIQUE INDEX uq_analysis_non_aborted[^;]+;", database)
+        self.assertIsNotNone(index)
+        db = sqlite3.connect(":memory:")
+        self.addCleanup(db.close)
+        db.execute("CREATE TABLE risk_analysis_job (pr_version_id, snapshot_id, rule_version_id, status)")
+        insert = "INSERT INTO risk_analysis_job VALUES (1, 2, 3, ?)"
+        db.execute(index.group())
+        db.execute(insert, ("ABORTED",))
+        db.execute(insert, ("ABORTED",))
+        for state in ("PENDING", "RUNNING", "FAILED", "SUCCEEDED"):
+            with self.subTest(state=state):
+                db.execute(insert, (state,))
+                with self.assertRaises(sqlite3.IntegrityError):
+                    db.execute(insert, ("PENDING",))
+                db.execute("DELETE FROM risk_analysis_job WHERE status = ?", (state,))
+
+    def test_lesson_07_review_cases_are_defined_in_the_plan(self):
+        review = self.read(DESIGN / "review-record-07.md")
+        changes = review.split("### 4.3 ", 1)[1].split("## 5.", 1)[0]
+        rows = [line for line in changes.splitlines() if line.startswith(("| A 第", "| B-07-"))]
+        self.assertEqual(len(rows), 7)
+        plan = self.read(DESIGN / "test-plan.md").split("## 8.", 1)[0]
+        defined = set(re.findall(r"^\| `([A-Z0-9-]+)`", plan, re.M))
+        for row in rows:
+            with self.subTest(item=row.split("|")[1]):
+                cases = re.findall(r"[A-Z]+-[A-Z0-9]+-\d{2}", row.split("|")[-2])
+                self.assertTrue(cases)
+                self.assertFalse(set(cases) - defined)
 
     def test_openapi_contract_has_unique_operations_and_resolved_schema_refs(self):
         text = self.read(DESIGN / "openapi.yaml")

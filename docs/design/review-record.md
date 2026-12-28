@@ -10,7 +10,7 @@
 | --- | --- | --- |
 | 概要设计规约 | [overview-design.md](overview-design.md) | 架构图、部署图、分层/模块职责、关键流程、横切设计、25 条需求到设计映射 |
 | 部署图图源 | [deployment-diagram.mmd](../../models/deployment/deployment-diagram.mmd) | 课程部署主机、客户端、内部服务网络与 GitHub 外部依赖 |
-| 数据库设计 | [database-design.md](database-design.md) | ER 图、28 张表字典、主外键与约束、三范式、18 个分析类映射 |
+| 数据库设计 | [database-design.md](database-design.md) | ER 图、原 28 张表字典（第七课修订候选新增 2 张）、主外键与约束、三范式、18 个分析类映射 |
 | API 契约 | [openapi.yaml](openapi.yaml) | OpenAPI 3.1，面向用户/前端的 REST 接口 |
 | 架构决策记录 | [ADR-001—004](../adr/) | 模块化单体、PostgreSQL、REST/OpenAPI、GitHub OAuth/会话四条独立决策 |
 | 上游基线 | [SRS v1.0](../requirements/SRS_v1.0.md) · [分析模型 v1.0](../analysis-modeling.md) · [追溯矩阵 v1](../requirements/requirements-traceability.md) | 需求编号、验收指标与模型元素来源 |
@@ -24,7 +24,7 @@
 | CHK-D01 | 架构风格有选型理由、备选方案与放弃代价 | ADR-001 已写明模块化单体、微服务/单层/Serverless 备选及代价 | 支持模块化单体，四人团队可共用 API 和后台任务代码 |
 | CHK-D02 | 每层/模块职责一句话说清，无“万能模块”，依赖无环 | 六个业务模块职责与依赖方向已定义（iam/history/rules 为基础，analysis、review、insights 顺序依赖）；共享层禁止业务规则 | 保留六模块职责和公开端口，避免跨模块直接改表 |
 | CHK-D03 | 架构图、数据流和外部系统边界清楚 | 总体架构图与第 6 节课程部署图（含客户端/服务器/内部网络边界）已给出 | 认可 GitHub 外部边界和课程部署拓扑，补充回调及恢复演练 |
-| CHK-D04 | 数据库核心表齐，能覆盖用例数据 | 28 张表按模块分域；`tests/test_design_docs.py` 检查文档与契约结构 | 接受快照与关系计数分表，保留首次生成任务 |
+| CHK-D04 | 数据库核心表齐，能覆盖用例数据 | 原 28 张表按模块分域，修订候选共 30 张；`tests/test_design_docs.py` 检查文档与契约结构 | 接受快照与关系计数分表，保留首次生成任务 |
 | CHK-D05 | 主外键、1 对多、唯一/检查约束明确 | 表字典列出 PK/FK/UNIQUE/CHECK；复合关系与不可变快照已说明 | 重复同步应指向同一快照，验证首次生成任务不被覆盖 |
 | CHK-D06 | 满足三范式，避免重复存储 | 第 4 节逐条说明 1NF/2NF/3NF；比例、贡献与总分派生；派生缓存可重建 | 支持从固定事实派生比例和贡献，复核缓存可重建性 |
 | CHK-D07 | API 有请求、响应、错误与状态码定义 | OpenAPI 3.1 覆盖核心接口与统一错误响应 | 仓库授权请求与状态枚举需统一，见第七课评审单第 4.1 节 |

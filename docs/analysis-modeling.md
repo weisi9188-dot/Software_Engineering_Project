@@ -218,7 +218,7 @@ stateDiagram-v2
     state "成功" as Succeeded
     state "失败，可重试" as Failed
     state "已放弃" as Aborted
-    [*] --> Pending : 为固定输入创建任务
+    [*] --> Pending : 新键且无可复用任务时创建新 ID
     Pending --> Running : 启动
     Running --> Succeeded : 报告（当前有效或过期）与任务状态一起保存
     Running --> Failed : 采集、计算或版本核对失败或超时，记录原因
@@ -226,9 +226,13 @@ stateDiagram-v2
     Failed --> Aborted : 放弃
     Succeeded --> [*]
     Aborted --> [*]
+    note right of Aborted
+        旧键仍指向本任务。新键可另建任务。
+        本任务不再迁移。
+    end note
 ```
 
-同一项目、仓库、PR 和同一组 `(headSha, baseSha, snapshotId, ruleVersionId)` 复用任务。采集、计算或最终版本核对失败/超时后进入 `Failed`，记录原因且本次不生成报告；用户可按相同输入重试或放弃。输入变化时新建任务，已完成任务的执行状态不受影响。
+同一项目、仓库、PR 和同一组 `(headSha, baseSha, snapshotId, ruleVersionId)` 复用非放弃任务。放弃后旧键仍指向原任务，新键可为相同输入另建任务。采集、计算或最终版本核对失败/超时后进入 `Failed`，记录原因且本次不生成报告；用户可按相同输入重试或放弃。输入变化时新建任务，已完成任务的执行状态不受影响。
 
 ### 2.2 风险评估结果 `RiskAssessment`
 
@@ -261,21 +265,27 @@ sequenceDiagram
     participant DB as 数据库
     participant Engine as 评分引擎
     Dev->>UI: 选择 PR 并发起分析
-    UI->>API: 请求分析
-    API->>Auth: 检查项目分析权限
-    alt 未授权
-        API-->>UI: 拒绝访问
+    UI->>API: 提交 PR、幂等键和可选参数
+    API->>Auth: 校验登录、开发人员角色、仓库授权和对象归属
+    alt 无会话或无权
+        API-->>UI: 401 或 403
     else 已授权
-        API->>GH: 获取 head SHA、base SHA 和对应变更
-        API->>DB: 查询历史快照和有效规则
-        alt 无法固定输入或无可用索引
-            API->>DB: 记录准备失败原因与可重试状态，不生成报告
-            API-->>UI: 说明原因，提示初始化或重试
-        else 输入齐备
-            API->>DB: 按 PR 和四项输入查找或创建任务
-            alt 已有成功报告或任务执行中
-                API-->>UI: 返回已有报告或任务状态
-            else 新任务或重试失败任务
+        API->>DB: 按用户和键查询绑定，比较请求指纹
+        alt 同键改参
+            API-->>UI: 409，不创建任务
+        else 同键同参
+            API-->>UI: 返回已绑定任务，包含已放弃的终态
+        else 新键
+            API->>DB: 读取缓存的 PR 版本、兼容快照和有效规则
+            alt 无法固定输入
+                API-->>UI: 409，提示初始化或选择规则
+            else 已有非放弃任务
+                API->>DB: 将本次请求绑定到已有任务
+                API-->>UI: 返回任务与已有报告，失败需显式重试
+            else 无非放弃任务
+                API->>DB: 同事务创建新任务和绑定，保留已有放弃记录
+                API-->>UI: 202，返回新任务 ID
+                Note over UI,Engine: 后台执行，前端轮询获取下列结果
                 API->>Engine: 用固定输入计算分数与因素贡献
                 alt 采集失败、计算失败或超时
                     API->>DB: 记录失败原因，保留任务且无报告
