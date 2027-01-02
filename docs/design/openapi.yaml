@@ -1,11 +1,13 @@
 openapi: 3.1.0
 info:
   title: ChangeScope API
-  version: 0.1.0
+  version: 0.2.0
   description: |
     ChangeScope 前端/后端对外 REST 契约（概要设计评审候选）。
     认证使用服务端会话 Cookie；角色为 developer、reviewer、quality_admin，由后端按项目授权校验。
-    历史同步、风险分析、报告导出为异步任务，返回 202 与任务/报告 ID；固定输入重复请求应幂等复用。
+    历史同步、风险分析、报告导出为异步任务，返回 202 与任务/报告 ID。
+    项目资源先检查会话与权限。无会话 401，越权或撤权 403，已授权范围内不存在 404。
+    评分和强度以精确比值计算。仅输出时按 ROUND_HALF_UP 舍入，总分两位，比例、归一化值和贡献六位。等级与排序使用原值。
     外部 GitHub OAuth/REST 与内部模块端口不直接暴露给浏览器，边界见 docs/design/overview-design.md。
 servers:
   - url: /api/v1
@@ -180,6 +182,7 @@ paths:
       tags: [仓库与历史]
       operationId: authorizeRepository
       summary: 选择并授权一个当前账户可访问的 GitHub 仓库
+      description: 仅接收 github_repo_id，由服务端核验读取权限并取得名称和默认分支。成功返回 ACTIVE，重复绑定 409，额外字段 422。
       parameters:
         - $ref: '#/components/parameters/ProjectId'
       requestBody:
@@ -359,6 +362,12 @@ paths:
       tags: [PR 与风险分析]
       operationId: startPrAnalysis
       summary: 对 PR 当前固定版本发起风险分析
+      description: |
+        只有项目开发人员可发起。每次先校验权限，再按当前用户和 Idempotency-Key 查找绑定。
+        同键同 PR 及相同显式参数（保留缺省标记）重放原任务，不重新选择默认输入。
+        同键改参返回 409 IDEMPOTENCY_KEY_REUSED。新键解析固定输入，复用非 ABORTED 任务并单独保存绑定。
+        FAILED 只能显式 retry。放弃后旧键仍返回 ABORTED，用户重新发起须用新键，此时可创建新 ID。
+        自动重发沿用旧键。无可用输入返回 409 ANALYSIS_INPUT_UNAVAILABLE，多个活动版本未指定时返回 409 RULE_VERSION_REQUIRED。
       parameters:
         - $ref: '#/components/parameters/PullRequestId'
         - $ref: '#/components/parameters/IdempotencyKey'
@@ -370,7 +379,7 @@ paths:
               $ref: '#/components/schemas/AnalysisStartRequest'
       responses:
         '202':
-          description: 创建或复用固定输入的分析任务；replayed 表示复用已有任务或报告
+          description: 新建任务时 replayed 为 false。重放绑定或复用已有任务时为 true，有成功报告时附 report_id。
           content:
             application/json:
               schema:
@@ -415,6 +424,7 @@ paths:
       tags: [PR 与风险分析]
       operationId: retryRiskAnalysisJob
       summary: 对失败任务按相同固定输入重试
+      description: 仅 FAILED 可以原 ID 重试，其他状态含 ABORTED 返回 409 INVALID_JOB_STATE。
       parameters:
         - name: job_id
           in: path
@@ -442,6 +452,7 @@ paths:
       tags: [PR 与风险分析]
       operationId: abortRiskAnalysisJob
       summary: 放弃失败任务，不生成报告
+      description: 仅 FAILED 可放弃，其他状态返回 409 INVALID_JOB_STATE。ABORTED 为终态，原任务及其请求绑定永久保留。
       parameters:
         - name: job_id
           in: path
@@ -816,6 +827,7 @@ paths:
       tags: [规则与评价]
       operationId: createRuleVersion
       summary: 校验 S/H/C 权重并生成不可变的新规则版本
+      description: 服务端为新版本固定不可变 policy_id。规则、公式或阈值变更须创建新版本，历史版本继续使用原策略。
       parameters:
         - $ref: '#/components/parameters/RuleSetId'
         - $ref: '#/components/parameters/IdempotencyKey'
@@ -1131,19 +1143,19 @@ components:
           schema:
             $ref: '#/components/schemas/Error'
     Forbidden:
-      description: 当前项目角色无权执行该操作
+      description: 角色不足、非成员或跨项目返回 FORBIDDEN，仓库撤权返回 REPOSITORY_REVOKED。不披露受保护对象。
       content:
         application/json:
           schema:
             $ref: '#/components/schemas/Error'
     NotFound:
-      description: 资源不存在或对当前用户不可见
+      description: NOT_FOUND，仅适用于已授权范围内确实不存在的资源
       content:
         application/json:
           schema:
             $ref: '#/components/schemas/Error'
     Conflict:
-      description: 当前资源状态不允许该操作，例如重复授权、任务状态非法或报告尚未就绪
+      description: 重复授权、任务状态冲突 INVALID_JOB_STATE、请求键冲突 IDEMPOTENCY_KEY_REUSED、输入不可用 ANALYSIS_INPUT_UNAVAILABLE 或需指定规则 RULE_VERSION_REQUIRED
       content:
         application/json:
           schema:
@@ -1289,6 +1301,7 @@ components:
       properties:
         github_repo_id:
           type: integer
+          minimum: 1
           description: GitHub 仓库不可变数字 ID；服务端再次核对当前用户与 Token 的访问权限
     Repository:
       type: object
@@ -1502,6 +1515,7 @@ components:
           $ref: '#/components/schemas/RiskAnalysisJob'
         replayed:
           type: boolean
+          description: 仅首次创建新任务为 false，命中请求绑定或复用他人任务为 true。
         report_id:
           type: [string, 'null']
           format: uuid
@@ -1569,10 +1583,10 @@ components:
           type: number
           minimum: 0
           maximum: 1
-          description: 归一化值乘以权重；总分为 100 × 各贡献之和
+          description: 权重乘以精确归一化值。展示贡献舍入后不能直接用于重算总分。
     RiskReport:
       type: object
-      required: [report_id, job_id, pull_request_id, pr_version_id, head_sha, base_sha, snapshot_id, snapshot_created_at, rule_version_id, status, score, level, created_at, factors]
+      required: [report_id, job_id, pull_request_id, pr_version_id, head_sha, base_sha, snapshot_id, snapshot_created_at, rule_version_id, policy_id, status, score, level, created_at, factors]
       properties:
         report_id:
           type: string
@@ -1602,6 +1616,8 @@ components:
         rule_version_id:
           type: string
           format: uuid
+        policy_id:
+          $ref: '#/components/schemas/PolicyId'
         status:
           type: string
           enum: [CURRENT, STALE, INVALID]
@@ -1609,6 +1625,7 @@ components:
           type: [string, 'null']
         score:
           type: number
+          description: 仅展示时舍入至小数点后两位，等级取服务端按原值判定的 level。
           minimum: 0
           maximum: 100
         level:
@@ -1913,21 +1930,31 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/FileCheck'
+    PolicyId:
+      type: string
+      minLength: 1
+      readOnly: true
+      description: 不可变公式、归一化常数、等级阈值及舍入规则的标识。由规则版本固定。
+      examples: [cs-score-v1]
     RuleVersionCreate:
+      description: 三项权重按十进制精确相加必须等于 1，容差为零。精度或总和不合法返回 422 VALIDATION_FAILED。
       type: object
       additionalProperties: false
       required: [weight_scale, weight_history, weight_cochange, change_reason]
       properties:
         weight_scale:
           type: number
+          multipleOf: 0.000001
           minimum: 0
           maximum: 1
         weight_history:
           type: number
+          multipleOf: 0.000001
           minimum: 0
           maximum: 1
         weight_cochange:
           type: number
+          multipleOf: 0.000001
           minimum: 0
           maximum: 1
         change_reason:
@@ -1936,7 +1963,7 @@ components:
           maxLength: 1000
     RuleVersion:
       type: object
-      required: [version_id, rule_set_id, version_no, weight_scale, weight_history, weight_cochange, status, created_by, created_at]
+      required: [version_id, rule_set_id, version_no, policy_id, weight_scale, weight_history, weight_cochange, status, created_by, created_at]
       properties:
         version_id:
           type: string
@@ -1946,12 +1973,17 @@ components:
           format: uuid
         version_no:
           type: integer
+        policy_id:
+          $ref: '#/components/schemas/PolicyId'
         weight_scale:
           type: number
+          multipleOf: 0.000001
         weight_history:
           type: number
+          multipleOf: 0.000001
         weight_cochange:
           type: number
+          multipleOf: 0.000001
         change_reason:
           type: string
         status:

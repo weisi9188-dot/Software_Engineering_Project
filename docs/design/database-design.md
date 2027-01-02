@@ -36,12 +36,15 @@ erDiagram
     SNAPSHOT_FILE_METRIC ||--o{ COCHANGE_RELATION : "作为目标"
     PROJECT ||--o{ RISK_RULE_SET : "拥有规则集"
     RISK_RULE_SET ||--o{ RULE_VERSION : "生成版本"
+    SCORING_POLICY ||--o{ RULE_VERSION : "固定计算规则"
     REPOSITORY ||--o{ PULL_REQUEST : "托管"
     PULL_REQUEST ||--o{ PULL_REQUEST_VERSION : "观察版本"
     PULL_REQUEST_VERSION ||--o{ PULL_REQUEST_VERSION_FILE : "修改文件"
     PULL_REQUEST_VERSION ||--o{ RISK_ANALYSIS_JOB : "固定输入"
     HISTORY_SNAPSHOT ||--o{ RISK_ANALYSIS_JOB : "固定快照"
     RULE_VERSION ||--o{ RISK_ANALYSIS_JOB : "固定规则"
+    APP_USER ||--o{ ANALYSIS_REQUEST : "发起"
+    RISK_ANALYSIS_JOB ||--o{ ANALYSIS_REQUEST : "绑定"
     RISK_ANALYSIS_JOB ||--o| RISK_ASSESSMENT : "成功产出"
     RISK_ASSESSMENT ||--|{ RISK_FACTOR : "包含因素"
     RISK_ASSESSMENT ||--o{ REVIEWER_RECOMMENDATION : "给出推荐"
@@ -77,7 +80,7 @@ erDiagram
 
 | 表 | 关键字段 | 键、约束与说明 |
 | --- | --- | --- |
-| `repository` | `repository_id`、`project_id`、`github_repo_id`、`full_name`、`default_branch`、`authorization_status`、`added_by`、`last_synced_at`、`revoked_at` | `repository_id` PK；`UNIQUE(project_id, github_repo_id)`；撤销采用状态与时间，不物理删除历史报告 |
+| `repository` | `repository_id`、`project_id`、`github_repo_id`、`full_name`、`default_branch`、`authorization_status`、`added_by`、`last_synced_at`、`revoked_at` | `repository_id` PK；`UNIQUE(project_id, github_repo_id)`；`github_repo_id` 为正整数，名称和默认分支取自 GitHub。`authorization_status` 仅取 `ACTIVE`（`revoked_at` 为空）或 `REVOKED`（时间非空），不物理删除历史报告 |
 | `history_sync_job` | `job_id`、`repository_id`、`requested_by`、`idempotency_key`、`mode`、`target_ref`、`resolved_base_sha`、`window_limit`、`max_files_per_commit`、`min_support`、`snapshot_id`、`status`、`attempt_count`、`new_commit_count`、`error_code`、`error_message`、`created_at`、`started_at`、`finished_at` | `job_id` PK；`UNIQUE(repository_id,idempotency_key)`（空值除外）；`mode ∈ {full,incremental}`；`status ∈ {PENDING,RUNNING,SUCCEEDED,FAILED,ABORTED}`；窗口参数为正且范围与 OpenAPI 一致（默认 300/30/2）；`snapshot_id` 可空 FK 指向 `history_snapshot`（成功任务的结果；复用已有快照时也写入）；计数非负；部分唯一索引限制每仓库同时只有一个活动任务；`history_snapshot.source_job_id` 仍标识首次生成该快照的任务 |
 | `history_snapshot` | `snapshot_id`、`repository_id`、`source_job_id`、`base_sha`、`window_limit`、`max_files_per_commit`、`min_support`、`commit_count`、`file_count`、`created_at` | `snapshot_id` PK；`source_job_id` UNIQUE FK；`UNIQUE(repository_id,base_sha,window_limit,max_files_per_commit,min_support)`；创建后不可修改 |
 | `commit_record` | `commit_id`、`repository_id`、`commit_sha`、`committed_at`、`author_github_login`、`is_merge`、`changed_file_count` | `commit_id` PK；`UNIQUE(repository_id,commit_sha)`；同一提交只保存一份事实记录 |
@@ -93,7 +96,8 @@ erDiagram
 | 表 | 关键字段 | 键、约束与说明 |
 | --- | --- | --- |
 | `risk_rule_set` | `rule_set_id`、`project_id`、`name`、`created_by`、`created_at` | `rule_set_id` PK；`UNIQUE(project_id,name)`；FK 项目与创建人；每个项目可维护独立规则集 |
-| `rule_version` | `version_id`、`rule_set_id`、`version_no`、`weight_scale`、`weight_history`、`weight_cochange`、`change_reason`、`status`、`created_by`、`idempotency_key`、`created_at`、`disabled_at`、`disabled_by` | `version_id` PK；`UNIQUE(rule_set_id,version_no)`、`UNIQUE(rule_set_id,idempotency_key)`（空值除外）；三项权重分别 `BETWEEN 0 AND 1` 且和为 `1`；`status ∈ {ACTIVE,INACTIVE,DISABLED}`；部分唯一索引保证每个规则集最多一个 `ACTIVE`；版本内容不可更新，仅允许状态迁移并保留操作者/时间 |
+| `scoring_policy` | `policy_id`、`formula_version`、`scale_cap`、`history_cap`、`medium_from`、`high_from`、`created_at` | `policy_id` 文本 PK。上限为正整数，`0 < medium_from < high_from ≤ 100`。只允许插入，禁止修改、删除或复用 ID。公式版本对应固定的运算及舍入实现 |
+| `rule_version` | `version_id`、`rule_set_id`、`version_no`、`policy_id`、`weight_scale`、`weight_history`、`weight_cochange`、`change_reason`、`status`、`created_by`、`idempotency_key`、`created_at`、`disabled_at`、`disabled_by` | `version_id` PK；`UNIQUE(rule_set_id,version_no)`、`UNIQUE(rule_set_id,idempotency_key)`（空值除外）；`policy_id` 非空 FK 指向 `scoring_policy`。三项权重以 `NUMERIC` 存储，CHECK 要求各值等于自身截断至六位小数的结果，分别 `BETWEEN 0 AND 1` 且和为 `1`；`status ∈ {ACTIVE,INACTIVE,DISABLED}`；部分唯一索引保证每个规则集最多一个 `ACTIVE`；版本内容不可更新，仅允许状态迁移并保留操作者/时间 |
 
 ### 3.4 PR、风险分析任务与报告（`analysis`）
 
@@ -102,11 +106,28 @@ erDiagram
 | `pull_request` | `pull_request_id`、`repository_id`、`number`、`author_github_id`、`author_login`、`title`、`state`、`created_at`、`updated_at` | `pull_request_id` PK；`UNIQUE(repository_id,number)`；`state ∈ {OPEN,CLOSED,MERGED}`；不在此重复存易变 head/base |
 | `pull_request_version` | `version_id`、`pull_request_id`、`head_sha`、`base_sha`、`additions`、`deletions`、`changed_file_count`、`is_current`、`observed_at` | `version_id` PK；`UNIQUE(pull_request_id,head_sha,base_sha)`；部分唯一索引保证每个 PR 仅一条 `is_current=true`；旧版本保留用于对比 |
 | `pull_request_version_file` | `version_id`、`path`、`previous_path`、`change_type`、`additions`、`deletions` | PK(`version_id,path`)；FK 版本；保存该固定 PR 版本的直接变更路径，不混用历史共变更候选 |
-| `risk_analysis_job` | `job_id`、`pr_version_id`、`snapshot_id`、`rule_version_id`、`status`、`attempt_count`、`error_code`、`error_message`、`created_by`、`idempotency_key`、`created_at`、`started_at`、`finished_at` | `job_id` PK；`UNIQUE(pr_version_id,snapshot_id,rule_version_id)` 实现固定输入幂等复用；`UNIQUE(created_by,idempotency_key)`（空值除外）识别重放冲突；`status ∈ {PENDING,RUNNING,SUCCEEDED,FAILED,ABORTED}`；应用服务校验快照与 PR 属于同一仓库 |
+| `risk_analysis_job` | `job_id`、`pr_version_id`、`snapshot_id`、`rule_version_id`、`status`、`attempt_count`、`error_code`、`error_message`、`created_by`、`created_at`、`started_at`、`finished_at` | `job_id` PK。三元组各列和状态均非空，快照与 PR 属同一仓库。`status ∈ {PENDING,RUNNING,SUCCEEDED,FAILED,ABORTED}`。`created_by` 只记录首位发起人。部分唯一索引见下文 |
+| `analysis_request` | `actor_id`、`idempotency_key`、`request_fingerprint`、`job_id`、`created_at` | PK(`actor_id,idempotency_key`)。外键分别指向 `app_user` 和 `risk_analysis_job`，所有字段非空。仅保存发起分析的请求，指纹记录规范化的 PR ID 和显式选择（含缺省标记）。绑定创建后不可改绑或随放弃删除 |
 | `risk_assessment` | `report_id`、`job_id`、`status`、`stale_reason`、`invalidated_at`、`created_at` | `report_id` PK；`job_id` UNIQUE/FK（1:0..1）；`status ∈ {CURRENT,STALE,INVALID}`；总分和等级由视图计算，不重复存储 |
-| `risk_factor` | `report_id`、`factor_type`、`raw_value`、`normalized_value` | PK(`report_id,factor_type`)；`factor_type ∈ {SCALE,HISTORY,COCHANGE}`；`normalized_value ∈ [0,1]`；权重取固定 `rule_version`，贡献与总分由公式派生 |
+| `risk_factor` | `report_id`、`factor_type`、`raw_num`、`raw_den`、`normalized_num`、`normalized_den` | PK(`report_id,factor_type`)。因素为 SCALE、HISTORY、COCHANGE，各用整数分子和正分母保存原始值与归一化值，归一化分子在 0 到分母之间。整数分母取 1，比例无损保存。API 从两对值派生 `raw_value`、`normalized_value` |
 
-**结果视图 `v_risk_assessment_result`：** 关联 `risk_assessment -> risk_analysis_job -> rule_version -> risk_factor`，输出 `score = 100 × Σ(weight × normalized_value)`、`level` 与权重明细。报告一经生成，其 PR 版本、快照、规则版本及因素值均不修改；失效只改变报告状态。
+**请求与任务的约束**
+
+```sql
+CREATE UNIQUE INDEX uq_analysis_non_aborted
+    ON risk_analysis_job (pr_version_id, snapshot_id, rule_version_id)
+    WHERE status <> 'ABORTED';
+```
+
+此索引替代原三列全表唯一约束。`FAILED` 仍占用该输入，仅显式重试原行。`ABORTED` 终态行及其旧键永久留在原任务上，新键可为同一输入建立新行。创建或复用任务与插入请求绑定在同一事务完成。键冲突时整体回滚再比较指纹，防止留下孤立任务。`history_sync_job` 的幂等范围不变。
+
+**结果视图 `v_risk_assessment_result`**
+
+按报告连接任务、三项因素、固定规则及其策略。首个策略 `cs-score-v1` 对应 `weighted-v1`，参数依次为 500、30、40、70。按[详细设计第 4.7 节](detailed-design.md)计算贡献和总分。用精确整数运算（PostgreSQL `NUMERIC` 整数值）通分，以未舍入分子和阈值乘分母的结果比较等级。视图暴露精确分子、分母和等级，API 才舍入展示。禁止按当前活动策略重算旧报告。
+
+**迁移与验证**
+
+先建策略和请求表，再增加外键、部分唯一索引，确认索引生效后移除旧的三元组全表唯一约束。若已有数据，只为可核实的旧版本绑定策略，按原输入核对因素分数，并从有证据的原始请求回填键及指纹。无法还原时暂停切换，不猜测缺省值。验证绑定、历史报告和外键后才移除任务上的旧键列及其约束。空库从种子直接写新结构。
 
 ### 3.5 审查支持与人工反馈（`review`）
 
@@ -144,9 +165,9 @@ erDiagram
 | Commit、ChangedFile | `commit_record`、`commit_file_change` | 提交与文件变化事实 |
 | FileHistory | `snapshot_file_metric`（查询端口） | 固定快照下的修改次数与最近时间 |
 | CoChangeRelation | `cochange_relation` + `snapshot_file_metric` | 只存共变更次数，比例即时计算 |
-| AnalysisJob | `risk_analysis_job`（历史采集另有 `history_sync_job`） | 固定输入、状态、重试与放弃 |
+| AnalysisJob | `risk_analysis_job`、`analysis_request`（历史采集另有 `history_sync_job`） | 固定输入、状态、重试与放弃 |
 | RiskAssessment、RiskFactor | `risk_assessment`、`risk_factor`、`v_risk_assessment_result` | 报告状态持久化，分数/权重贡献从固定输入派生 |
-| RiskRuleSet、RuleVersion | `risk_rule_set`、`rule_version` | 规则集与不可变版本，检查权重合法性 |
+| RiskRuleSet、RuleVersion | `scoring_policy`、`risk_rule_set`、`rule_version` | 规则集与不可变版本，检查权重合法性 |
 | ReviewerProfile | `reviewer_profile`、`reviewer_file_experience` | 项目内活跃/负载与文件经验 |
 | ReviewerRecommendation | `reviewer_recommendation` | 固定报告上的候选排序与依据快照 |
 | RiskFeedback | `risk_feedback`、`file_check` | 报告级有效性与逐文件核查分表保存，避免混合词表 |

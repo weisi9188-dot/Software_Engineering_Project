@@ -1,8 +1,8 @@
-# ChangeScope 构件级详细设计规约（第7课评审候选 v0.1）
+# ChangeScope 构件级详细设计规约（第7课评审候选 v0.2）
 
-> **文档编号：** CS-DD-002 ｜ **日期：** 2026-12-23 ｜ **课程节点：** 第 7 课详细设计与迭代计划
+> **文档编号：** CS-DD-002 ｜ **日期：** 2026-12-23 ｜ **课程节点：** 第 7 课详细设计与迭代计划 ｜ **修订日期** 2026-12-29
 >
-> **状态：** 评审候选；组内评审人 B（王耀增）已于 2026-12-25 提交“修改后通过”的书面意见（见[评审记录](review-record-07.md#41-b王耀增书面评审意见)），其余组内成员与教师真实评审签字仍待补。自动检查与文档整理不代替人工评审。
+> **状态：** 评审候选。2026-12-25，余浩然提出“修改后复核”，王耀增提出“修改后通过”。两人的[评审意见](review-record-07.md#4-评审意见与结论)已归档，待修订复核和教师确认。
 >
 > **上游依据：** [SRS v1.0](../requirements/SRS_v1.0.md) · [分析模型包 v1.0](../analysis-modeling.md) · [概要设计规约](overview-design.md) · [数据库设计](database-design.md) · [OpenAPI 契约](openapi.yaml)
 >
@@ -24,7 +24,7 @@
 ### 1.2 设计约束
 
 - **接口以 OpenAPI 为准：** 不新增 REST 路径；本稿只细化为实现这些接口所需的内部构件、端口和事务规则。现有路径和 schema 见 [openapi.yaml](openapi.yaml)。
-- **数据以数据库设计为准：** 不新增表、不复制快照或报告数据到 JSONB；表所有权与 [数据库设计](database-design.md) 一致。
+- **数据归属**　`analysis` 管理每次请求与任务的绑定，`rules` 管理不可变评分策略。两张新增表及约束见[数据库设计](database-design.md)第 3 节。
 - **首轮切片优先：** 先完成审查员能观察到的“固定输入报告 → 关联文件 → 提交证据”路径，再扩展到真实 GitHub 同步与分析创建，具体切分见 [迭代计划](../project/iteration-plan.md)。
 - **可解释优先于“预测”：** 共变更强度和历史活跃度只是启发式审查提示，不表述为缺陷概率、静态依赖或已证实的审查效果。
 - **失败公开：** 任务失败保留状态和原因；报告不静默覆盖；版本变化显示过期；空结果不伪装成“无风险”。
@@ -134,9 +134,9 @@ flowchart LR
 | --- | --- | --- | --- | --- |
 | `GET /projects/{project_id}/repositories` | `listProjectRepositories` | 列出当前项目已关联的仓库（项目成员可读） | `200 RepositoryList` | 401；403 非项目成员；404 项目不存在 |
 | `POST /projects/{project_id}/repositories` | `authorizeRepository` | 质量管理员把当前账号有权限访问的 GitHub 仓库关联到项目；校验 GitHub 访问权后写入授权状态 | `201 Repository` | 403 非质量管理员或 GitHub 无权限；409 重复授权；422 参数无效 |
-| `DELETE /repositories/{repository_id}` | `revokeRepository` | 撤销仓库授权；保留历史记录和审计时间，立即阻止在线读取 | `204` | 403 非质量管理员；404 仓库不可见 |
-| `POST /repositories/{repository_id}/syncs` | `startRepositorySync` | 创建或复用同步任务；请求体含 `mode`、`target_ref` 及可选窗口参数 | `202 SyncJob` | 403 非质量管理员；404 仓库不可见；409 已有活动任务或幂等键冲突；422 参数不合法 |
-| `GET /sync-jobs/{job_id}` | `getSyncJob` | 查看状态、错误、尝试次数、结果快照 ID | `200 SyncJob` | 404 不可见；403 无项目权限 |
+| `DELETE /repositories/{repository_id}` | `revokeRepository` | 撤销仓库授权；保留历史记录和审计时间，立即阻止在线读取 | `204` | 403 非质量管理员；404 授权范围内仓库不存在 |
+| `POST /repositories/{repository_id}/syncs` | `startRepositorySync` | 创建或复用同步任务；请求体含 `mode`、`target_ref` 及可选窗口参数 | `202 SyncJob` | 403 非质量管理员；404 授权范围内仓库不存在；409 已有活动任务或幂等键冲突；422 参数不合法 |
+| `GET /sync-jobs/{job_id}` | `getSyncJob` | 查看状态、错误、尝试次数、结果快照 ID | `200 SyncJob` | 404 授权范围内任务不存在；403 无项目权限 |
 | `POST /sync-jobs/{job_id}/retry` | `retrySyncJob` | 对失败任务以相同仓库、目标和参数重试 | `202 SyncJob` | 409 非失败状态；404 |
 | `GET /repositories/{repository_id}/snapshots` | `listHistorySnapshots` | 按仓库分页列出历史快照，最新在前（项目成员可读） | `200 SnapshotPage` | 403；404 |
 
@@ -144,9 +144,9 @@ flowchart LR
 
 **仓库授权/撤销流程：**
 
-1. 质量管理员提交仓库 `github_repo_id/full_name`；服务通过 `GitHubRepositoryAccessPort` 校验当前账号对仓库至少有读取权限，并把仓库保存为 `authorization_status=AUTHORIZED`。同一项目重复关联同一 GitHub 仓库返回 409。
-2. 仓库列表返回授权仓库；仓库撤销把状态改为撤销并写 `revoked_at`，不物理删除历史行。撤销事务提交后，`analysis` 的报告读取通过 `RepositoryAccessPort` 立即拒绝该仓库；后台对受影响报告执行 `INVALID` 标记（允许最终一致，但不得再返回在线数据）。
-3. 撤销后重试/新建同步任务返回 409/403；已有快照和报告仅保留作审计，不再对普通查询开放。
+1. 质量管理员只提交 `{"github_repo_id": 123}`。缺少正整数 ID 或夹带 `full_name`、状态等字段返回 422。服务端通过 `GitHubRepositoryAccessPort` 核验当前账号的读取权限，按该 ID 取回 `full_name` 和 `default_branch`，写入 `authorization_status=ACTIVE` 后返回 201。无权返回 403，项目内重复绑定返回 409。
+2. 仓库列表返回授权仓库；仓库撤销把状态改为 `REVOKED`并写 `revoked_at`，不物理删除历史行。撤销事务提交后，`analysis` 的报告读取通过 `RepositoryAccessPort` 立即拒绝该仓库；后台对受影响报告执行 `INVALID` 标记（允许最终一致，但不得再返回在线数据）。
+3. 撤权后立即拒绝同步、重试、分析与在线读取，返回 403。先检查权限，再处理幂等键或任务状态。已保存的快照和报告仅供审计。
 
 #### 3.2.2 供 `analysis` 使用的只读端口（非 HTTP）
 
@@ -164,7 +164,7 @@ class CoChangeQueryPort(Protocol):
         *,
         snapshot_id: UUID,
         changed_paths: Sequence[str],
-        min_strength: float = 0.0,
+        min_strength: Decimal = Decimal("0"),
         top: int | None = 5,
     ) -> CoChangeQueryResult: ...
 ```
@@ -178,7 +178,7 @@ class RelatedPair:
     source_path: str
     co_change_count: int
     source_change_count: int
-    strength: float
+    strength: Fraction             # 由两项计数构造，返回 API 时再转十进制
     commit_shas: tuple[str, ...]
     sample_limited: bool
 
@@ -211,7 +211,7 @@ class RepositoryStore(Protocol):
     def list_for_project(self, project_id: UUID, page: int, limit: int) -> Page[RepositoryRecord]: ...
 
 class GitHubRepositoryAccessPort(Protocol):
-    def user_can_read(self, actor: ActorContext, github_repo_id: int) -> bool: ...
+    def resolve_readable(self, actor: ActorContext, github_repo_id: int) -> RepositoryMetadata: ...
 
 class SyncJobStore(Protocol):
     def create_or_get(self, job: NewSyncJob) -> tuple[SyncJobRecord, bool]: ...
@@ -222,7 +222,7 @@ class SyncJobStore(Protocol):
 ```
 
 - `GitHistorySourcePort` 有两个实现：`LocalGitAdapter`（课程与测试使用）和 `GitHubRestAdapter`（M2 接入）。两者对应用层返回相同的 `CommitFacts`，协议差异不进入领域逻辑。
-- `GitHubRepositoryAccessPort` 由 `iam`/GitHub 适配层实现，使用当前用户已授权的 GitHub 凭证校验仓库读取权限；Token 不离开该端口，也不进入 `history` 的领域对象。
+- `GitHubRepositoryAccessPort` 由 `iam`/GitHub 适配层实现，使用当前用户已授权的 GitHub 凭证校验仓库读取权限并返回已核实的 ID、名称和默认分支；Token 不离开该端口，也不进入 `history` 的领域对象。
 - `SyncJobStore` 的 `create_or_get` 在事务中按 `(repository_id, idempotency_key)` 复用任务；并发创建由数据库唯一约束兜底。`NewSyncJob` 包含 `mode`、`target_ref` 以及 `window_limit`、`max_files_per_commit`、`min_support`，供 worker 异步执行；这些参数随任务持久化，不能只存在请求内存中。
 - `mark_succeeded` 将成功任务的结果快照写回 `history_sync_job.snapshot_id`：新建快照时指向新快照；复用已有快照时也指向该快照，因此 `GET /sync-jobs/{id}` 可稳定返回 `snapshot_id`。
 - `claim_next` 使用 `SELECT … FOR UPDATE SKIP LOCKED` 或等价的行锁语义，保证同一任务不会被两个 worker 同时执行。
@@ -259,7 +259,7 @@ class SyncJobStore(Protocol):
 
 ```text
 POST /syncs（或 retry）
-  └─ API 鉴权、校验仓库属于当前项目且为 AUTHORIZED、校验 mode/target_ref 与窗口参数
+  └─ API 鉴权、校验仓库属于当前项目且为 ACTIVE、校验 mode/target_ref 与窗口参数
      └─ HistoryApplicationService.start_sync
         ├─ 按 (repository_id, idempotency_key) 查/建 history_sync_job
         ├─ 写入 mode/target_ref/window_limit/max_files_per_commit/min_support
@@ -302,7 +302,7 @@ Worker 循环
 2. 校验报告固定快照属于同一仓库；不存在返回 `404`，不跨仓库查询。
 3. 对每个 `source ∈ changed`，从 `cochange_relation` 找 `target ∉ changed` 且 `co_change_count ≥ snapshot.min_support`、`strength ≥ min_strength` 的关系。
 4. 如果 `changed` 中所有文件的历史修改次数都小于 `min_support`，返回 `INSUFFICIENT_HISTORY`；有候选且至少一个来源历史足够时返回 `OK`；经过过滤没有候选时返回 `NO_MATCH`。
-5. 按目标文件分组：组内按“最强关系优先、共修改次数降序、来源路径升序”排序；组间按组内最强关系排序。`top` 限制的是**不同目标文件的数量**，不是扁平行数。
+5. 按目标路径分组。组内依次按精确强度降序、共修改次数降序、来源路径升序选首项。组间按首项强度降序、支持次数降序、目标路径升序排列。路径按 UTF-8 字节序比较，`top` 限制目标数。分母为零时跳过该关系。
 6. 返回时每个 `(target, source)` 展开为一条 `RelatedFile`；同一目标保留多个来源时由前端按目标聚合展示。`sample_limited = source_change_count < 5`。
 7. 证据 SHA 只从该快照的提交交集查询；提交时间取 `commit_record.committed_at`，不访问 GitHub。
 8. `changed_file_metrics` 返回所有 PR 修改文件在固定快照中的 `change_count`（无历史记录为 0），供 `ScoringPolicy` 计算 `HISTORY` 原始值；它不依赖是否返回候选。
@@ -321,14 +321,14 @@ Worker 循环
 - `history_snapshot(repository_id, created_at)` 取最新可用快照；
 - `commit_record(repository_id, commit_sha)` 去重。
 
-本次设计评审相对第六课基线只补充必要的同步可追踪字段：`history_sync_job` 增加 `window_limit`、`max_files_per_commit`、`min_support` 和可空 `snapshot_id`（见[数据库设计](database-design.md)）；不新增表，不把查询结果写回快照。若迁移阶段发现现有索引不足，以新增索引解决；这些字段与 `RiskReport` 的快照时间字段作为本轮候选变更一并评审。默认 `top=5`，上限遵循 OpenAPI 的 `20`；列表结果使用固定排序，保证重复查询确定性。
+`history` 相对第六课基线补充以下同步字段：`history_sync_job` 增加 `window_limit`、`max_files_per_commit`、`min_support` 和可空 `snapshot_id`（见[数据库设计](database-design.md)）；本构件不新增表，不把查询结果写回快照。若迁移阶段发现现有索引不足，以新增索引解决；这些字段与 `RiskReport` 的快照时间字段作为本轮候选变更一并评审。默认 `top=5`，上限遵循 OpenAPI 的 `20`；列表结果使用固定排序，保证重复查询确定性。
 
 ### 3.9 主要失败与处理
 
 | 情况 | 处理 | 可观察结果 |
 | --- | --- | --- |
 | GitHub 限流、网络失败、仓库不可访问 | 任务失败，记录 `GITHUB_UNAVAILABLE` / `GITHUB_RATE_LIMITED` 等错误；不生成新快照 | 任务页显示失败原因与重试；旧快照仍可用 |
-| 仓库或快照不存在/不属于当前项目 | 403/404；不泄露其他项目数据 | 统一错误体 |
+| 跨项目或仓库已撤权，或授权范围内资源缺失 | 前两种返回 403，已授权范围内确实缺失返回 404 | 统一错误体 |
 | 同步失败或 worker 中断 | 任务 `FAILED`；已提交事务回滚；下一次重试使用同一任务 | `attempt_count`、`error_code` 可查 |
 | 重复幂等键但参数不同 | 409 `IDEMPOTENCY_KEY_REUSED` | 不创建第二任务 |
 | 无候选、无变更、历史不足 | 正常 `200`，返回明确的 `status` | 页面不显示“无风险” |
@@ -340,7 +340,7 @@ Worker 循环
 
 `analysis` 拥有 PR 及 PR 版本、分析任务、风险报告、风险因素和报告查询；它通过只读端口取得历史快照/共变更与规则版本，通过外部端口核对 GitHub 当前 head/base。它不负责仓库历史采集，也不负责审查员推荐、人工反馈和导出。
 
-**拥有的表：** `pull_request`、`pull_request_version`、`pull_request_version_file`、`risk_analysis_job`、`risk_assessment`、`risk_factor`。
+**拥有的表：** `pull_request`、`pull_request_version`、`pull_request_version_file`、`risk_analysis_job`、`analysis_request`、`risk_assessment`、`risk_factor`。
 
 > `pull_request` 的远端同步在本轮按 M2 落地；M1 只用种子脚本写入的演示 PR/版本和固定报告，所有查询仍走正式接口。
 
@@ -364,7 +364,7 @@ Worker 循环
 
 - 发起分析（`startPrAnalysis`）只允许项目内开发人员；重试/放弃任务只允许项目内开发人员；任务读取允许项目内开发人员。
 - PR 列表、报告总览、因素、关联文件、证据只允许项目内开发人员和代码审查员；质量管理员不得查看单个 PR 的解释、关联文件或证据（SRS FR-05—FR-10）。
-- 所有读取都必须同时校验：项目成员角色、仓库 `authorization_status=AUTHORIZED`、对象（PR/任务/报告）属于该仓库/项目。质量管理员通过项目级趋势/反馈/导出获得信息，不经过这些单 PR 接口。
+- 所有读取都必须同时校验：项目成员角色、仓库 `authorization_status=ACTIVE`、对象（PR/任务/报告）属于该仓库/项目。质量管理员通过项目级趋势/反馈/导出获得信息，不经过这些单 PR 接口。
 - 上述角色由 `iam` 的项目成员关系判定，接口层与应用服务都不得省略；应用服务接收 `ActorContext`，不自行信任前端传入的角色。
 
 #### 4.2.1 内部应用接口
@@ -388,7 +388,7 @@ class ReportQueryService:
     def get_report(self, actor: ActorContext, report_id: UUID) -> RiskReportView: ...
     def list_factors(self, actor: ActorContext, report_id: UUID) -> RiskFactorListView: ...
     def list_related_files(self, actor: ActorContext, report_id: UUID,
-                           min_strength: float, top: int) -> RelatedFileList: ...
+                           min_strength: Decimal, top: int) -> RelatedFileList: ...
     def get_evidence(self, actor: ActorContext, report_id: UUID,
                      target_path: str) -> EvidenceDetail: ...
 ```
@@ -422,14 +422,16 @@ class PullRequestStore(Protocol):
                             page: int, limit: int) -> Page[PullRequestView]: ...
 
 class ReportStore(Protocol):
-    def find_job_by_fixed_input(self, pr_version_id: UUID, snapshot_id: UUID,
+    def get_binding(self, actor_id: UUID, key: UUID) -> AnalysisRequest | None: ...
+    def bind_request(self, actor_id: UUID, key: UUID, fingerprint: str, job_id: UUID) -> None: ...
+    def find_non_aborted_job(self, pr_version_id: UUID, snapshot_id: UUID,
                                 rule_version_id: UUID) -> RiskAnalysisJobRecord | None: ...
     def save_success(self, job: RiskAnalysisJobRecord, factors: Sequence[ScoreFactor],
                      status: str, stale_reason: str | None) -> RiskAssessmentRecord: ...
 ```
 
 - `RuleVersionQueryPort.list_active(project_id)` 返回项目下所有 `ACTIVE` 规则版本；只有恰好一个时才能省略 `rule_version_id`，否则要求显式指定，避免“项目默认规则集”在多个规则集之间产生歧义。
-- `RepositoryAccessPort` 由 `history` 提供；报告读取和发起分析前先用它确认仓库仍为 `AUTHORIZED`，撤权后立即拒绝，不依赖报告状态是否已被后台改成 `INVALID`。
+- `RepositoryAccessPort` 由 `history` 提供；报告读取和发起分析前先用它确认仓库仍为 `ACTIVE`，撤权后立即拒绝，不依赖报告状态是否已被后台改成 `INVALID`。
 - `GitHubRefPort.current_pr_refs` 在 M2 的 worker 尾部调用，用来判断分析期间 head/base 是否变化；失败时任务失败，不保存本次报告。`GitHubPullRequestSourcePort` 用于 PR 列表刷新和变更文件读取，与历史适配器分开，不把 PR 元数据混入历史快照。
 - `PullRequestStore.observe_version` 在同一事务中保存 PR 版本、取消旧版本的 `is_current`，并对绑定旧版本的 `CURRENT` 报告标记 `STALE` 及原因；旧报告行不删除、不改写固定输入。
 - `ReportStore` 不提供覆盖报告分数的接口；报告只能新增、改变状态或失效。
@@ -459,7 +461,7 @@ class ReportStore(Protocol):
 ### 4.5 数据所有权与不变量
 
 - `pull_request` 只保存稳定/可刷新元数据，易变 head/base 只保存在 `pull_request_version`；同一 `(repository_id, number)` 唯一，同一 PR 只能有一条 `is_current=true` 的版本；旧版本保留，新版本不改写旧报告。
-- `risk_analysis_job` 对固定输入 `(pr_version_id, snapshot_id, rule_version_id)` 唯一；同一用户同一 `idempotency_key` 只能对应一个任务。
+- 同一 `(pr_version_id, snapshot_id, rule_version_id)` 至多有一个非 `ABORTED` 任务。`analysis_request` 按 `(actor_id, idempotency_key)` 唯一绑定任务，多名开发人员可以分别绑定同一任务。
 - `risk_assessment` 对 `job_id` 唯一；任务成功时最多生成一份报告；失败和放弃不生成报告。
 - 已生成报告的固定输入、因素值和任务绑定关系不可修改；只允许状态转为 `STALE` / `INVALID` 并保存原因。
 - 报告的状态（`CURRENT/STALE/INVALID`）与任务状态（`PENDING/RUNNING/SUCCEEDED/FAILED/ABORTED`）是两套状态机，不得互相替代。
@@ -469,31 +471,21 @@ class ReportStore(Protocol):
 
 ### 4.6 发起分析流程与幂等规则
 
-```text
-POST /pull-requests/{id}/analyses
-  ├─ 认证；检查项目开发人员角色；校验当前 PR 属于当前项目且仓库 AUTHORIZED
-  ├─ 调用 PullRequestSyncService.freeze_current_version 取得当前缓存版本；
-  │   无当前版本 → 409（不能生成无固定输入的任务）
-  ├─ 选 snapshot：请求指定则校验归属；省略则选该仓库最新兼容快照
-  │   （按 created_at 降序、snapshot_id 升序确定），无可用快照 → 409
-  ├─ 选 rule_version：请求指定则校验属于本项目；省略时查询项目活动版本，
-  │   恰好一个才采用；0 个或多个 → 409（多个时要求显式指定，错误码 RULE_VERSION_REQUIRED）
-  ├─ 校验快照仓库 == PR 仓库；校验规则集项目 == PR 项目
-  ├─ 按 (pr_version_id, snapshot_id, rule_version_id) 查已有任务
-  │    ├─ 有：返回该任务；若已有报告则 report_id 一并返回，replayed=true
-  │    └─ 无：插入 PENDING 任务；唯一约束冲突则回读已有任务（并发兜底）
-  └─ 返回 202 AnalysisStartResponse
-```
+`startPrAnalysis` 分开处理请求重放和任务复用。请求键只对当前用户有效，任务由固定输入决定。所有成功响应均为 202，只有创建任务的那次请求返回 `replayed=false`。
+
+1. 先校验会话、项目开发人员角色、仓库 `ACTIVE` 和请求对象归属，再校验 UUID 请求键及请求体。跨项目或撤权返回 403，格式错误返回 422。
+2. 将路径中的 PR ID、请求中显式提供的快照 ID 和规则版本 ID 按固定字段顺序编码为 `request_fingerprint`。UUID 使用规范形式，缺省字段用独立标记，拒绝显式 null。先按用户与键查 `analysis_request`。命中且指纹相同则直接返回绑定任务当前状态及可用的报告 ID，即使任务已放弃或默认版本已变化也不重选输入。指纹不同返回 409 `IDEMPOTENCY_KEY_REUSED`，不返回旧任务内容。
+3. 新键才解析当前缓存的 PR 版本及指定或最新兼容快照（`created_at` 降序，`snapshot_id` 升序）。显式指定的规则必须属于本项目且可用。省略时仅选择唯一活动版本，多个返回 409 `RULE_VERSION_REQUIRED`。无当前版本、无可用快照或规则返回 409 `ANALYSIS_INPUT_UNAVAILABLE`。
+4. 在同一事务内锁定并复用三元组下的非 `ABORTED` 任务，或插入 `PENDING` 任务。复用时同样写入调用者的请求绑定。成功提交后才返回任务，成功报告存在时同时返回 `report_id`。worker 只领取已提交的待执行行。
+5. 两个事务竞争同一键或同一三元组时，由[数据库唯一约束](database-design.md)裁决。败者回滚整个事务（包括新任务），重新鉴权并从第 2 步回读。如此同键改参不会留下孤立任务，不同用户也不会覆盖彼此的键。
 
 > PR 的当前 head/base 由 `PullRequestSyncService` 的后台刷新维护；worker 在计算结束后再次用 `GitHubRefPort` 核对，若期间发生变化则把本次报告保存为 `STALE`。这样分析请求不依赖 GitHub 实时可用，也不会把“过期缓存”静默当成当前结果。
 
-**幂等键规则：**
+**失败、放弃与重新发起**
 
-- 服务端以 `(created_by, idempotency_key)` 识别请求重放；相同键且固定输入/请求参数相同，返回相同任务/报告。
-- 相同键但参数或固定输入不同，返回 409 `IDEMPOTENCY_KEY_REUSED`，不创建新任务。
-- 同一固定输入无论来自不同用户，都只保留一个任务；这是“固定输入唯一”约束，不是跨用户权限共享。读取时仍按当前用户的仓库权限重新校验。
-- 已存在 `FAILED` 任务时，`start` 返回该任务（`replayed=true`），不隐式重跑；调用方使用 `/retry` 显式重试。已存在 `ABORTED` 任务时同样不隐式重开；是否允许同固定输入重新分析见 OPEN-DD-03。
-- 客户端必须传 `Idempotency-Key`（OpenAPI 已声明）；服务端用数据库唯一约束兜底并处理 `IntegrityError`。
+- `FAILED` 仍占用三元组。再次 `start` 只返回该任务，显式 `/retry` 才让原任务回到 `PENDING`。`/abort` 仅接受 `FAILED`，以条件更新与重试互斥，竞争失败者返回 409 `INVALID_JOB_STATE`。
+- `ABORTED` 为终态，保留原任务、失败原因与全部请求绑定，不生成报告。使用旧键重放仍返回该终态。对它执行 `/retry` 或再次 `/abort` 均返回 409 `INVALID_JOB_STATE`。
+- 客户端自动重发必须沿用原键。用户选择“重新分析”时才生成新键并再次调用 `start`。若固定输入未变且没有非放弃任务，创建新 ID，旧行不动。若已有非放弃任务，复用该任务。多个新键并发也只产生一个新任务。
 
 ### 4.7 任务执行、评分与报告保存
 
@@ -520,17 +512,17 @@ RiskJobRunner.run(job_id)
 | `HISTORY` | PR 修改文件在固定快照中的最大 `change_count`（无记录为 0，取自 `changed_file_metrics`） | `min(1, raw / 30)` | `weight_history` |
 | `COCHANGE` | 固定快照中评分候选的最大 `strength`（无候选为 0；不受页面 `min_strength/top` 影响） | `raw`（已在 `[0,1]`） | `weight_cochange` |
 
-- 总分由视图/应用查询计算：`score = 100 × (w_s × S + w_h × H + w_c × C)`；每项贡献 `contribution = weight × normalized_value`。`risk_factor` 保存原始值和归一化值，权重与贡献按固定规则版本派生，不重复存为可编辑字段。
-- 权重必须非负且和约等于 1（允许数据库/领域层约定的浮点误差）；不合法时任务失败并记录 `SCORING_CONFIG_INVALID`，不得用默认值悄悄替换。
-- 等级按基线阈值计算：`score < 40` 为 `LOW`，`40 ≤ score < 70` 为 `MEDIUM`，`score ≥ 70` 为 `HIGH`；因素或权重缺失时 `UNKNOWN`。这些阈值与 500/30 归一化常数均为**待验证的演示基线**（对应 OPEN-D01/OPEN-DD-01），不宣称已证明审查效果。
-- 演示种子的默认规则版本可采用 UC19 验收示例的 `S=0.40, H=0.25, C=0.35`；正式值必须来自被固定的规则版本。若修改归一化策略，应同时发布新规则版本并记录原因，使固定输入变化，避免旧报告被误认为按新策略重算。
+- 演示策略 `cs-score-v1` 将上表公式、500/30 两个常数、40/70 两个分界及精度规则绑定到不可变的 `scoring_policy`。`rule_version.policy_id` 在创建时固定，`rules` 按 ID 读取对应定义。变更常数、公式、分界或舍入算法须发布新策略和新规则版本。禁止复用旧 ID 修改实现。旧报告和旧任务始终按原版本解释，未知策略或缺失实现返回 `SCORING_CONFIG_INVALID`，不得回退到当前默认值。
+- 三项权重从十进制文本解析，分别在 [0,1] 内且为 0.000001 的整数倍。按百万分之一转成整数，和必须恰为 1000000（容差 0）。禁止先舍入再校验。创建规则不合法返回 422，执行时发现无效配置则任务失败。演示权重为 0.40、0.25、0.35。
+- 强度、归一化值和贡献由整数分子与正分母精确表示。`contribution = weight × normalized_value`，`score = 100 × Σ contribution`。用交叉相乘比较比值、筛选候选和判断等级，避免二进制浮点及逐项舍入。无共变更候选时 C 取 0。三项因素不齐时禁止发布成功报告。
+- 按未舍入总分判断，低于 40 为 `LOW`，从 40 到不足 70 为 `MEDIUM`，达到 70 为 `HIGH`。仅 API 序列化时用十进制 `ROUND_HALF_UP`，总分保留两位小数，比例、归一化值及贡献保留六位。网页使用返回的等级，禁止从显示分数反推。例如 39.99996 显示 40.00，等级仍为 `LOW`。这些参数仅供演示，效果仍待验证。
 - 报告只能由 `ReportStore.save_success` 在同一事务中写入 `risk_assessment`、三行 `risk_factor` 和任务成功状态；任务失败/放弃时没有报告行。
 - 报告 score/level 是否由数据库视图还是查询服务计算：以 [数据库设计](database-design.md) 的 `v_risk_assessment_result` 为基线，不把分数或等级重新保存为可覆盖字段。
 
 ### 4.8 版本过期与报告读取
 
 - 后台同步/刷新 PR 时，一旦观察到的 `(head_sha, base_sha)` 与旧版本不同，就插入新的 `pull_request_version`，取消旧版本 `is_current`，并将绑定旧版本的 `CURRENT` 报告标为 `STALE` 并记录 `head_sha` / `base_sha` 原因；旧报告及其固定输入保留。
-- 新分析必须使用新的 PR 版本（或新的规则/快照）并产生新报告，不覆盖旧报告。`STALE` 报告仍可被有权限的**开发人员或审查员**读取，页面显示原因和“重新分析”入口；它不能作为当前结果无提示展示。
+- 对已有成功报告发起新计算时必须使用新的 PR 版本（或新的规则/快照）并产生新报告，不覆盖旧报告。`STALE` 报告仍可被有权限的**开发人员或审查员**读取，页面显示原因和“重新分析”入口；它不能作为当前结果无提示展示。
 - 仓库撤权或规则版本禁用时，报告可按领域规则转为 `INVALID`；仓库撤权后在线读取被权限层立即拒绝，不以 `INVALID` 为理由继续提供数据。规则版本禁用产生的 `INVALID` 报告是否可读由项目权限与审计政策决定，但不得作为当前结果展示。
 - `GET` 报告和关联文件只读数据库中的固定输入与快照，不依赖 GitHub 实时可用；worker 的版本核对失败只影响新任务，不破坏已保存报告的可读性（NFR-03）。
 
@@ -538,13 +530,13 @@ RiskJobRunner.run(job_id)
 
 **统一权限前置（每个查询都执行）：**
 
-1. 认证通过，且用户在报告所在项目具有 `developer` 或 `reviewer` 角色；质量管理员、非成员和跨项目用户返回 403/404。
-2. 通过 `RepositoryAccessPort.is_authorized(repository_id)` 确认仓库仍为 `AUTHORIZED`；仓库撤销后立即返回 403/404，优先于任何 `INVALID` 状态判断。
-3. 报告、任务、PR 三者属于同一仓库/项目；否则按隐藏资源处理为 404，不泄露存在性。
+1. 无会话或会话失效返回 401 `AUTH_REQUIRED`。报告及关联证据只允许项目开发人员或审查员读取。
+2. 非成员、角色不符、跨项目、对象归属不一致均返回 403 `FORBIDDEN`。仓库 `REVOKED` 返回 403 `REPOSITORY_REVOKED`，优先于任务重放、缓存命中和报告状态检查。错误体不携带受保护的对象内容。
+3. 仅在授权范围内资源确实不存在时返回 404 `NOT_FOUND`。无权请求不得借 404 代替 403。
 
 **查询规则：**
 
-1. **报告总览：** 读取报告、任务、固定 PR 版本、快照、规则版本和因素；返回 OpenAPI `RiskReport`。`STALE/INVALID` 的 status、stale_reason 和固定输入字段必须原样返回；`RiskReport` 的 `pr_version_id`、`head_sha`、`base_sha`、`snapshot_id`、`rule_version_id`、`snapshot_created_at` 为必返字段。
+1. **报告总览：** 读取报告、任务、固定 PR 版本、快照、规则版本和因素；返回 OpenAPI `RiskReport`。`STALE/INVALID` 的 status、stale_reason 和固定输入字段必须原样返回；`RiskReport` 的 `pr_version_id`、`head_sha`、`base_sha`、`snapshot_id`、`rule_version_id`、`policy_id`、`snapshot_created_at` 为必返字段。
 2. **因素明细：** 读取同一报告的三类 `risk_factor`，关联固定规则版本返回 weight/contribution；不重新计算不同版本。
 3. **关联文件：** 通过报告 → 任务 → 快照/PR 版本取得固定输入，调用 `CoChangeQueryPort.query`；`min_strength` 省略为 0.0、`top` 省略为 5，快照 `min_support` 作为下限。不访问 GitHub，不使用当前 PR 最新版本替换报告固定版本。
 4. **证据：** 先确认 `path` 属于该报告关联结果的候选目标（否则 422），再返回该目标的所有来源、比例、支持次数及 `commit_shas` 对应的时间；时间来自固定快照内提交，不晚于快照。
@@ -555,7 +547,7 @@ RiskJobRunner.run(job_id)
 
 | 当前状态 | 事件 | 新状态 | 约束 |
 | --- | --- | --- | --- |
-| — | 创建/复用固定输入任务 | `PENDING` | 固定三元组唯一；不产生报告 |
+| — | 新键且无可复用任务 | `PENDING` | 新 ID，保留历史放弃记录，不产生报告 |
 | `PENDING` | worker 领取 | `RUNNING` | 行锁；记录 `started_at`、`attempt_count+1` |
 | `RUNNING` | 计算与版本核对成功 | `SUCCEEDED` | 同事务写入 `risk_assessment` + `risk_factor` |
 | `RUNNING` | 采集/计算/核对失败或超时 | `FAILED` | 写 `error_code/error_message`；不写报告 |
@@ -563,7 +555,7 @@ RiskJobRunner.run(job_id)
 | `FAILED` | 显式放弃 | `ABORTED` | 终态；不写报告 |
 | `SUCCEEDED` | 新版本观察 | 报告 `STALE` | 任务不改；旧报告可读 |
 
-- **并发：** 两个请求同时创建同一固定输入任务时，由 `UNIQUE(pr_version_id, snapshot_id, rule_version_id)` 兜底；一个请求成功插入，另一个回读同一任务。两个 worker 不得同时执行同一任务；领取使用数据库行锁，超时任务按已记录的 `started_at` 和配置阈值回收为失败/可重试，避免永久悬挂。
+- **并发**　按第 4.6 节的部分唯一索引和请求绑定处理并发。重放不触发调度。worker 通过行锁领取任务，超时按 `started_at` 和阈值标记失败。提交结果须校验仍为本轮 `RUNNING` 且 `attempt_count` 匹配，迟到的结果不能覆盖重试或放弃状态。
 - **报告唯一性：** `risk_assessment.job_id` 唯一保证一个成功任务最多一份报告；并发重复执行不会产生两份成功报告。
 - **PR 版本唯一性：** `is_current` 部分唯一索引保证同一 PR 只有一个当前版本；版本观察与旧报告过期标记在同一事务中提交。
 - **仓库/规则变化：** 撤权和禁用版本的状态变化由对应模块的公开事件/应用服务触发；`analysis` 不直接改 `repository`/`rule_version` 表。
@@ -574,11 +566,11 @@ RiskJobRunner.run(job_id)
 | --- | --- | --- | --- |
 | 未登录/会话失效 | 401 | `AUTH_REQUIRED` | 不进入业务服务 |
 | 非项目成员/角色不足（含质量管理员读单 PR 报告） | 403 | `FORBIDDEN` | 不读写项目数据 |
-| 仓库已撤销 | 403/404 | `REPOSITORY_REVOKED` / `NOT_FOUND` | 立即拒绝，不读取历史内容 |
-| 报告/任务不存在或不可见 | 404 | `NOT_FOUND` | 不泄露其他项目资源是否存在 |
+| 仓库已撤销 | 403 | `REPOSITORY_REVOKED` | 立即拒绝，不读取历史内容 |
+| 授权范围内报告或任务不存在 | 404 | `NOT_FOUND` | 仅在通过权限检查后返回 |
 | 无当前 PR 版本、无可用快照/规则、任务状态不允许 | 409 | `ANALYSIS_INPUT_UNAVAILABLE` / `INVALID_JOB_STATE` | 不创建半成品报告 |
 | 项目有多个活动规则版本且请求未指定 | 409 | `RULE_VERSION_REQUIRED` | 要求显式 `rule_version_id`，不猜默认版本 |
-| 幂等键对应不同输入 | 409 | `IDEMPOTENCY_KEY_REUSED` | 返回已有任务，不重复写 |
+| 同一用户复用键但请求指纹不同 | 409 | `IDEMPOTENCY_KEY_REUSED` | 不写入，不返回旧任务 |
 | 参数格式/阈值/权重不合法 | 422 | `VALIDATION_FAILED` | 不写数据库 |
 | worker 外部依赖失败 | 任务内记录 | `GITHUB_UNAVAILABLE` / `HISTORY_UNAVAILABLE` / `TIMEOUT` | HTTP 任务仍是可查询的失败状态；不伪造报告 |
 | 证据路径不属于候选 | 422 | `PATH_NOT_IN_REPORT` | 不返回其他文件证据 |
@@ -673,7 +665,7 @@ M1 的演示数据不是手写页面数据，也不是直接向数据库插入�
 - **真实服务：** 通过 `SnapshotBuilder`/`CoChangeIndexer`/`CoChangeQueryService` 从本地 Git 夹具生成快照，通过 `ScoringPolicy` 和 `ReportStore` 生成固定报告与三行因素；不允许用静态 JSON 冒充报告。
 - **任务行：** 先创建/复用固定 ID 的 `history_sync_job`（成功后 `snapshot_id` 指向演示快照，`history_snapshot.source_job_id` 指向它），再创建/复用固定 ID 的 `risk_analysis_job`（固定三元组、状态 `SUCCEEDED`），最后让 `risk_assessment.job_id` 指向该分析任务；重跑复用这两个任务行，不新增任务/报告行。
 - **幂等：** 以自然键/唯一约束 upsert 项目、演示成员、仓库、PR 版本、规则版本、两个任务行；如果固定三元组已有报告，直接复用而不新建。重复执行不增加快照/任务/报告行，不覆盖旧的固定输入。
-- **规则版本：** 为演示项目只创建一个规则集和一个 `ACTIVE` 版本（演示权重 0.40/0.25/0.35），使省略 `rule_version_id` 有唯一选择；不预置多个活动版本。
+- **规则版本：** 为演示项目只创建一个规则集和一个 `ACTIVE` 版本（策略 `cs-score-v1`，演示权重 0.40/0.25/0.35），使省略 `rule_version_id` 有唯一选择；不预置多个活动版本。
 - **输出与失败：** 成功时向 stdout 输出 JSON：`project_id`、`pull_request_id`、`snapshot_id`、`rule_version_id`、`report_id`、`history_sync_job_id`、`risk_analysis_job_id`；任一步失败返回非零并保留诊断，不做破坏性清库。清库由测试/本地迁移负责，默认不重置现有数据。
 - **边界：** 不生成 GitHub Token，不创建真实 GitHub 授权；演示成员由固定 GitHub 登录名映射到 `app_user`/`project_membership`，供 OAuth 演示登录匹配。
 
@@ -694,7 +686,7 @@ M1 的演示数据不是手写页面数据，也不是直接向数据库插入�
 | FR-03/04 历史初始化/更新 | 3.2—3.6 同步任务与快照 | TC-UC03-01、TC-UC04-01、IT-HIST-* |
 | FR-05 PR 列表与版本 | 4.2—4.5 PR 列表/刷新触发、4.8 版本过期 | TC-UC05-01、IT-PR-01 |
 | FR-06 发起分析 | 4.2、4.6、4.7、4.10 | TC-UC06-01—04、IT-ANALYSIS-* |
-| FR-07/08 报告与因素解释 | 4.7、4.9、5.1 | TC-UC07-01、TC-UC08-01、UT-SCORE-01 |
+| FR-07/08 报告与因素解释 | 4.7、4.9、5.1 | TC-UC07-01、TC-UC08-01、UT-SCORE-01/02、IT-POLICY-01 |
 | FR-09/10 关联文件与证据 | 3.7、4.9、5.1 | TC-UC09-01—04、TC-UC10-01、UT-REL-* |
 | FR-11 版本比较/过期 | 4.8、4.10；版本比较接口映射 | TC-UC11-01、IT-STALE-01 |
 | NFR-01/02/03 | 6.1 与各失败路径 | PT-NFR01-*、ST-NFR02-*、AT-NFR03-* |
@@ -707,10 +699,10 @@ M1 的演示数据不是手写页面数据，也不是直接向数据库插入�
 | --- | --- | --- | --- | --- |
 | OPEN-DD-01 | 待确认 | 500/30 归一化常数、40/70 等级分界和演示权重是基线假设，未验证效果 | 在迭代实验中记录参数、样本与结果，不在文档中宣称有效性；评审确认演示口径 | B / D |
 | OPEN-DD-02 | 已决定（首版） | 读取候选时不核对 PR head 文件树，历史路径可能已被删除或改名 | 首版保持快照历史路径并在 UI 明示；后续如需核对，新增不可变候选表并走变更流程 | B / A |
-| OPEN-DD-03 | 待确认 | 同一固定输入的 `ABORTED` 任务不能自动重开，可能限制用户再次分析 | 确认是否允许 ABORTED 重新进入 PENDING，或只通过新规则/快照再分析；确认前返回当前任务并提示 | A / B |
-| OPEN-DD-04 | 待确认 | 归一化策略版本未进入 `rule_version` 字段；策略变化需通过新规则版本和发布记录追踪 | 每次策略变更发布新规则版本并在变更记录中映射；若评审要求结构化版本，另立变更 | B / D |
+| OPEN-DD-03 | 待复核 | 放弃为终态，旧键保留绑定，新键可创建新任务 | 核对部分唯一索引和 IT-ANALYSIS-05 | A / B |
+| OPEN-DD-04 | 待复核 | 规则版本固定不可变策略 ID | 核对历史重算及 IT-POLICY-01 | B / D |
 | OPEN-DD-05 | 已补候选（待评审） | 部署图（服务器/客户端/网络拓扑）已补入概要设计第 6 节和 `models/deployment/deployment-diagram.mmd` | 随概要设计一起评审；生产级部署步骤、回滚和监控说明仍待补 | D |
-| OPEN-DD-06 | 待落地 | GitHub Milestones 需在有权限的 GitHub 会话中创建；仓库内已备 `.github/milestones.json` 与同步脚本 | 由有权限成员运行脚本或手动创建，并确认初拟日期 | A |
+| OPEN-DD-06 | 已核验 | 2026-12-25 已核对 [M1](https://github.com/weisi9188-dot/Software_Engineering_Project/milestone/1) 和 [M2](https://github.com/weisi9188-dot/Software_Engineering_Project/milestone/2) 共 9 条 Issue 关联 | 创建与关联完成，排期仍待团队和教师确认 | A |
 | OPEN-DD-07 | 待评审 | 本轮为可实施性补充了 `history_sync_job` 的窗口参数/`snapshot_id` 字段，并把 `RiskReport` 的固定输入与 `snapshot_created_at` 设为必返、`min_strength` 设为默认 0 | 与数据库/OpenAPI 候选变更一起评审；确认前不把字段当作已生效基线；同步种子与测试 | A / B |
 | OPEN-DD-08 | 待实现选择 | 仓库撤权后受影响报告 `INVALID` 的后台标记触发方式（应用事件或定时对账）未定；读路径已强制即时拒绝 | 实现时选择可测试机制，并保证撤销后不因后台状态未更新而泄露数据 | B / D |
 
@@ -721,17 +713,17 @@ M1 的演示数据不是手写页面数据，也不是直接向数据库插入�
 - [x] 明确两个核心构件 `history`、`analysis` 的职责、公开接口、依赖端口和数据所有权。
 - [x] 固定输入、幂等、快照不可变、报告不覆盖和过期状态与概要设计/数据库设计一致。
 - [x] 关联文件、证据、空状态和 PR 版本过期的路径与 OpenAPI 契约对齐。
-- [x] 无新增表或新 REST 路径；本轮候选仅补充 `history_sync_job` 字段与 `RiskReport` 固定输入/快照时间字段，需在数据库/契约评审中确认；加速索引为实现建议。
+- [x] 无新增 REST 路径。新增请求绑定和评分策略两张表，调整固定输入唯一索引并同步契约，待评审确认。
 - [x] 明确 M1 固定报告种子与 M2 真实分析创建的边界，不把原型当正式系统；种子命令有幂等和固定 ID 约定。
 - [x] 列出参数与路径口径的开放问题，未把未验证阈值写成效果结论。
-- [x] 本稿由 AI 辅助起草，待小组与教师真实评审；未预填签字。
+- [x] 本稿由 AI 辅助起草。人工意见见第 9.2 节，最终结论待复核。
 
 ### 9.2 评审与签字
 
-| 评审人 / 角色 | 意见与修改要求 | 结论（通过/修改后通过/不通过） | 日期 |
+| 评审人 / 角色 | 意见与修改要求 | 个人意见或最终结论 | 日期 |
 | --- | --- | --- | --- |
-| 组内设计评审人 B（王耀增 / `wyz-water`） | 总体同意 `history`/`analysis` 边界、固定输入口径及 M1/M2 切分。请补充数值精度与舍入规则，冻结评分策略的语义版本，并在 M2 相关编码前确定 `ABORTED` 后再次分析的规则；详见[书面评审意见](review-record-07.md#41-b王耀增书面评审意见) | 修改后通过 | 2026-12-25 |
-| 组内设计评审人 2 | 待真实评审 | 待填写 | 待填写 |
+| 组内设计评审人 1 · 签字：余浩然（`weisi9188-dot`） | 认可 history 与 analysis 的边界。请统一仓库授权字段和错误码，明确多用户复用任务时的幂等键处理，拆分新分析和重放测试。详见[第七课评审记录](review-record-07.md)第 4.1 节。 | 修改后复核 | 2026-12-25 |
+| 组内设计评审人 B（王耀增 / `wyz-water`） | 总体同意 `history`/`analysis` 边界、固定输入口径及 M1/M2 切分。请补充数值精度与舍入规则，冻结评分策略的语义版本，并在 M2 相关编码前确定 `ABORTED` 后再次分析的规则；详见[书面评审意见](review-record-07.md#42-b王耀增书面评审意见) | 修改后通过 | 2026-12-25 |
 | 教师评审 | 待课堂/Issue 真实评审 | 待填写 | 待填写 |
 
 签字不代替实际评审记录；评审意见和修改复核见 [第7课评审记录](review-record-07.md)。

@@ -1,11 +1,11 @@
-# ChangeScope 概要设计规约（评审候选 v0.1）
+# ChangeScope 概要设计规约（评审候选 v0.2）
 
 > **文档编号：** CS-DD-001 ｜ **日期：** 2026-12-17 ｜ **课程节点：** 第 6 课概要设计
 >
-> **状态：** 待组内与教师真实评审签字；自动检查与文档整理不代替人工评审。AI 辅助起草内容须在 AI 使用报告中披露。
+> **状态：** 余浩然已签署个人意见，暂缓定稿。待修订复核、另一位组员评审和教师确认。AI 辅助起草内容须在 AI 使用报告中披露。
 >
 > **配套文档：** [数据库设计](database-design.md) · [OpenAPI 契约](openapi.yaml) · [设计评审记录](review-record.md) · [构件级详细设计](detailed-design.md) · [测试计划](test-plan.md)
-> **迭代计划：** [M1/M2 迭代计划与 Milestone 规划](../project/iteration-plan.md)（初拟，待第 7 课评审）
+> **迭代计划：** [M1/M2 迭代计划与 Milestone 规划](../project/iteration-plan.md)（初拟，评审进行中）
 > **架构决策：** [ADR-001 模块化单体](../adr/ADR-001-modular-monolith.md) · [ADR-002 PostgreSQL](../adr/ADR-002-postgresql.md) · [ADR-003 REST/OpenAPI](../adr/ADR-003-rest-openapi.md) · [ADR-004 OAuth/会话](../adr/ADR-004-github-oauth-session.md)
 
 ## 1. 目标、范围与约束
@@ -92,8 +92,8 @@ flowchart LR
 | --- | --- | --- | --- | --- |
 | `iam` 身份与权限 | 维护 GitHub 身份、项目成员角色并执行服务端授权 | `app_user`、`github_credential`、`user_session`、`project`、`project_membership` | 仅外部 GitHub OAuth 适配 | FR-01、FR-02 权限、NFR-02 |
 | `history` 仓库与历史 | 管理授权仓库、采集提交并生成不可变历史快照与共变更索引 | `repository`、`history_sync_job`、`history_snapshot`、`commit_record`、`commit_file_change`、`snapshot_commit`、`snapshot_file_metric`、`cochange_relation` | 外部 GitHub/Git 适配 | FR-02—FR-04、FR-09/10 数据基础、NFR-01/03 |
-| `rules` 风险规则 | 校验权重、生成不可变规则版本并维护启停状态 | `risk_rule_set`、`rule_version` | 无业务模块依赖 | FR-19、FR-20 规则来源 |
-| `analysis` 风险分析 | 固定 PR 版本/快照/规则，管理分析任务，产出可解释风险报告与关联证据 | `pull_request`、`pull_request_version`、`pull_request_version_file`、`risk_analysis_job`、`risk_assessment`、`risk_factor` | `history` 只读端口、`rules` 只读端口 | FR-05—FR-13、FR-20、NFR-01/03 |
+| `rules` 风险规则 | 校验权重、生成不可变规则版本并维护启停状态 | `scoring_policy`、`risk_rule_set`、`rule_version` | 无业务模块依赖 | FR-19、FR-20 规则来源 |
+| `analysis` 风险分析 | 固定 PR 版本/快照/规则，管理分析任务，产出可解释风险报告与关联证据 | `pull_request`、`pull_request_version`、`pull_request_version_file`、`risk_analysis_job`、`analysis_request`、`risk_assessment`、`risk_factor` | `history` 只读端口、`rules` 只读端口 | FR-05—FR-13、FR-20、NFR-01/03 |
 | `review` 审查支持 | 生成排除作者/无权限者的推荐，记录报告反馈与逐文件核查 | `reviewer_profile`、`reviewer_file_experience`、`reviewer_recommendation`、`risk_feedback`、`file_check` | `analysis` 只读报告、`iam` 成员与角色 | FR-14—FR-17、NFR-02 |
 | `insights` 规则评价 | 在授权项目范围汇总风险趋势、反馈统计并生成导出报告 | `evaluation_report` | `analysis`、`review`、`rules` 只读查询端口 | FR-18、FR-21、FR-22 |
 
@@ -110,7 +110,7 @@ flowchart LR
 ### 4.2 PR 风险分析（UC05—UC13）
 
 1. 同一 PR 的每次 `(head_sha, base_sha)` 观察值独立保存为 `pull_request_version`；当前版本仅一条，旧报告不被覆盖。
-2. 发起分析时固定 `pr_version_id、snapshot_id、rule_version_id`；相同固定输入的重复请求复用同一任务或成功报告。Worker 计算 `S/H/C` 的原始值与归一化值，权重取固定规则版本，贡献与总分由二者派生。
+2. 发起分析先校验用户权限，按用户与请求键查绑定。新键按 PR 版本、快照和规则版本复用非放弃任务。已放弃任务保留原键，新键可以创建新任务。worker 按固定规则引用的不可变策略计算因素与等级，输出时再舍入。
 3. 计算后重新核对 GitHub 当前 head/base：均未变报告为 `CURRENT`；任一变化保存 `STALE` 并提示重新分析；无法核对或超时则失败且不产生本次报告，可按相同输入重试或放弃。
 4. 报告接口返回冻结输入与派生分数/因素；关联文件和证据只读该报告固定快照，目标分支变化即使 head 未变也判过期。具体异常分支沿用 [UC06 详细用例](../requirements/detailed-use-cases.md)。
 
@@ -173,7 +173,7 @@ flowchart LR
 | FR-03 | `history` | `history_sync_job`、`history_snapshot` | `POST /repositories/{repository_id}/syncs`（`mode=full`） |
 | FR-04 | `history` | `commit_record`、`snapshot_commit`、`cochange_relation` | 同一同步端点（`mode=incremental`）与任务查询 |
 | FR-05 | `analysis` | `pull_request`、`pull_request_version` | `GET /repositories/{repository_id}/pull-requests` |
-| FR-06 | `analysis` | `risk_analysis_job`、`risk_assessment`、`risk_factor` | `POST /pull-requests/{id}/analyses`、任务重试/放弃 |
+| FR-06 | `analysis` | `risk_analysis_job`、`analysis_request`、`risk_assessment`、`risk_factor` | `POST /pull-requests/{id}/analyses`、任务重试/放弃 |
 | FR-07 | `analysis` | `risk_assessment`、`risk_factor` | `GET /risk-reports/{id}` |
 | FR-08 | `analysis` | `risk_factor`、`rule_version` | `GET /risk-reports/{id}/factors` |
 | FR-09 | `analysis/history` | `cochange_relation`、`snapshot_file_metric` | `GET /risk-reports/{id}/related-files` |
@@ -186,7 +186,7 @@ flowchart LR
 | FR-16 | `review` | `risk_feedback` | `POST /risk-reports/{id}/feedback` |
 | FR-17 | `review` | `file_check` | `POST /risk-reports/{id}/file-checks`、历史查询 |
 | FR-18 | `insights` | `evaluation_report`、报告聚合 | `GET /projects/{project_id}/risk-trends` |
-| FR-19 | `rules` | `risk_rule_set`、`rule_version` | `POST /rule-sets/{rule_set_id}/versions` |
+| FR-19 | `rules` | `scoring_policy`、`risk_rule_set`、`rule_version` | `POST /rule-sets/{rule_set_id}/versions` |
 | FR-20 | `analysis` | `rule_version`、固定输入报告对比 | `POST /rule-comparisons` |
 | FR-21 | `insights/review` | `risk_feedback`、`file_check`、`evaluation_report` | `GET /projects/{project_id}/feedback-statistics` |
 | FR-22 | `insights` | `evaluation_report` | `POST /projects/{project_id}/reports`、报告下载 |
@@ -196,6 +196,6 @@ flowchart LR
 
 ## 8. 评审与签字
 
-评审检查项、自检结果和真实签字栏见 [概要设计评审记录](review-record.md)。当前文档为评审候选；只有完成组内与教师真实评审后才能标记“已通过”。
+评审检查项、自检结果和真实签字栏见 [概要设计评审记录](review-record.md)。余浩然支持 ADR-001～004 的方向，请在定稿前统一仓库授权、错误响应和数据删除要求。签字与复核条件见评审记录第 4.1 节。
 
 构件级展开见 [详细设计规约](detailed-design.md)，对应的测试与迭代安排分别见 [测试计划](test-plan.md)、[迭代计划](../project/iteration-plan.md)；这些文档同样处于评审候选状态，不因本文已引用而视为已签字。
